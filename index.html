@@ -50,8 +50,18 @@ body{font-family:'Cairo',system-ui,sans-serif; background:var(--bg); color:var(-
 .search{width:100%; padding:10px 14px; font-size:14px; font-family:inherit; color:var(--ink); border:1px solid var(--line); border-radius:8px; background:var(--card)}
 .search:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 2px color-mix(in srgb, var(--accent) 20%, transparent)}
 .search::placeholder{color:var(--muted)}
-.toolbar{display:flex; gap:8px; align-items:center}
-.toolbar .search{flex:1}
+.toolbar{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+.toolbar .search{flex:1; min-width:0}
+.toolbar .search.pgnum{flex:0 0 auto}
+.reader-bar{display:grid; grid-template-columns:auto auto 64px auto auto; gap:8px; align-items:center}
+.reader-bar2{display:grid; grid-template-columns:1fr auto; gap:8px; margin-top:8px}
+.marks-bar{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:8px}
+.marks-bar .chip{width:100%; text-align:center}
+#pgNum{text-align:center}
+.wird-grid{display:grid; gap:10px; margin-top:8px}
+.wird-grid label{display:flex; align-items:center; gap:8px; font-size:14px; color:var(--muted)}
+.wird-btns{display:grid; grid-template-columns:repeat(3,1fr); gap:8px}
+.wird-btns .chip{width:100%; text-align:center}
 .chip{border:1px solid var(--line); background:var(--card); color:var(--muted); border-radius:8px; padding:9px 13px; font-family:inherit; font-size:13px; font-weight:700; cursor:pointer; white-space:nowrap}
 .chip.on{border-color:var(--accent); color:var(--accent-ink); background:var(--soft)}
 .surah{display:flex; align-items:center; gap:12px; border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin-top:8px; background:var(--card)}
@@ -61,7 +71,8 @@ body{font-family:'Cairo',system-ui,sans-serif; background:var(--bg); color:var(-
 .snum{min-width:26px; color:var(--muted); font-weight:700; font-size:14px; text-align:center}
 .sinfo{flex:1; min-width:0}
 .sname{font-size:15px; font-weight:700}
-.smeta{font-size:12px; color:var(--muted); margin-top:1px}
+.smeta{font-size:12px; color:var(--muted); margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.surah.multi .btn-dl{display:none}
 .btn{border:none; border-radius:8px; padding:8px 14px; font-family:inherit; font-size:13px; font-weight:700; cursor:pointer; text-decoration:none; display:inline-block; white-space:nowrap}
 .btn-play{background:var(--accent-btn); color:#fff}
 body.dark .btn-play{color:#e5e7eb}
@@ -99,8 +110,12 @@ footer a{color:var(--accent-ink)}
 .pagefoot{display:flex; justify-content:space-between; color:var(--muted); font-size:13px; margin:8px 2px 0; flex-wrap:wrap; gap:6px}
 .ayahbar{position:fixed; bottom:0; right:0; left:0; background:var(--bg); border-top:1px solid var(--line); padding:10px 14px; z-index:9; display:none}
 .ayahbar.on{display:block}
-.ayahbar .ab-inner{max-width:860px; margin:0 auto; display:flex; gap:6px; flex-wrap:wrap; align-items:center}
-.ayahbar .ab-title{flex:1; font-size:13px; font-weight:700; min-width:140px}
+.ayahbar .ab-inner{max-width:860px; margin:0 auto}
+.ayahbar .ab-top{display:flex; align-items:center; gap:8px}
+.ayahbar .ab-title{flex:1; font-size:13px; font-weight:700; min-width:0}
+.ayahbar .ab-btns{display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:8px}
+.ayahbar .ab-btns .pbtn{padding:8px 4px; font-size:12px; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.ayahbar .ab-sub .pbtn{white-space:nowrap}
 .ayahbar .ab-sub{max-width:860px; margin:8px auto 0; display:flex; gap:6px; flex-wrap:wrap; align-items:center; font-size:13px; color:var(--muted)}
 .ayahbar .ab-panel{max-width:860px; margin:8px auto 0; max-height:38vh; overflow:auto; border:1px solid var(--line); border-radius:8px; background:var(--card); padding:12px 14px; font-size:15px; line-height:1.9}
 .ayahbar .ab-panel h4{margin:0 0 6px; font-size:14px; color:var(--accent)}
@@ -133,6 +148,10 @@ footer a{color:var(--accent-ink)}
 .prow.next{border-color:var(--accent); background:var(--soft); box-shadow:inset 0 0 0 1px var(--accent)}
 @media (max-width:480px){
   .btn{padding:7px 10px; font-size:12px}
+  .toolbar .search{flex:1 1 100%}
+  .toolbar .search.pgnum{flex:0 0 auto}
+  .multibar .mcount{flex:1 1 100%}
+  .reader-bar{grid-template-columns:1fr 1fr 60px auto 1fr}
   .sname{font-size:14px; white-space:nowrap}
   .surah{gap:8px; padding:9px 10px}
 }
@@ -199,15 +218,19 @@ footer a{color:var(--accent-ink)}
 <main class="wrap" id="readView" style="display:none">
   <div class="toolbar reader-bar">
     <button class="chip" id="pgPrev" type="button">السابقة</button>
+    <button class="chip" id="pgNext" type="button">التالية</button>
     <input class="search pgnum" id="pgNum" type="number" min="1" max="604" value="1">
     <span style="color:var(--muted); font-size:13px">/ ٦٠٤</span>
     <button class="chip" id="pgGo" type="button">انتقال</button>
-    <button class="chip" id="pgNext" type="button">التالية</button>
-    <select class="search pgnum" id="juzSel" style="width:auto"></select>
+  </div>
+  <div class="reader-bar2">
+    <select class="search" id="juzSel"></select>
     <button class="chip" id="pgBook" type="button">☆ حفظ الصفحة</button>
   </div>
-  <div class="toolbar" style="margin-top:8px; flex-wrap:wrap">
+  <div class="toolbar" style="margin-top:8px">
     <input class="search" id="qSearch" type="search" placeholder="ابحث في نص القرآن (مش لازم تشكيل)…">
+  </div>
+  <div class="marks-bar">
     <button class="chip" id="myMarks" type="button">علاماتي</button>
     <button class="chip" id="pgTxt" type="button">تحميل الصفحة نص</button>
     <button class="chip" id="pgPdf" type="button">حفظ كـ PDF</button>
@@ -228,14 +251,14 @@ footer a{color:var(--accent-ink)}
   <div class="pstatus" id="nextPrayer" style="margin:8px 2px 0; font-size:14px"></div>
 
   <h2 class="section-label">الورد اليومي</h2>
-  <div class="toolbar" style="flex-wrap:wrap; gap:8px; align-items:center">
-    <span style="font-size:13px; color:var(--muted)">هدفي:</span>
-    <input class="search pgnum" id="wirdTarget" type="number" min="1" max="20" style="width:70px">
-    <span style="font-size:13px; color:var(--muted)">صفحة يوميًا — ذكّرني:</span>
-    <input class="search pgnum" id="wirdTime" type="time" style="width:110px">
-    <button class="chip" id="wirdNotify" type="button">تفعيل التذكير</button>
-    <button class="chip" id="wirdOpen" type="button">افتح صفحة الورد</button>
-    <button class="chip" id="wirdDone" type="button">قريت وردي النهارده</button>
+  <div class="wird-grid">
+    <label>هدفي اليومي: <input class="search pgnum" id="wirdTarget" type="number" min="1" max="20" style="width:70px"> صفحة</label>
+    <label>وقت التذكير: <input class="search pgnum" id="wirdTime" type="time" style="width:120px"></label>
+    <div class="wird-btns">
+      <button class="chip" id="wirdNotify" type="button">تفعيل التذكير</button>
+      <button class="chip" id="wirdOpen" type="button">افتح صفحة الورد</button>
+      <button class="chip" id="wirdDone" type="button">قريت وردي النهارده</button>
+    </div>
   </div>
   <div class="pstatus" id="wirdStatus" style="margin:8px 2px 0; font-size:14px"></div>
   <p class="kbd-hint">المواقيت من Aladhan.com (التوقيت الرسمي المصري). التذكير بيشتغل طالما الموقع مفتوح على جهازك.</p>
@@ -243,14 +266,18 @@ footer a{color:var(--accent-ink)}
 
 <div class="ayahbar" id="ayahBar">
   <div class="ab-inner">
-    <span class="ab-title" id="abTitle"></span>
-    <button class="pbtn" id="abPlay" type="button">استماع مرة</button>
-    <button class="pbtn" id="abRepeat" type="button">تكرار للحفظ ▾</button>
-    <button class="pbtn" id="abTafsir" type="button">التفسير</button>
-    <button class="pbtn" id="abAsbab" type="button">أسباب النزول</button>
-    <button class="pbtn" id="abMenuShare" type="button">مشاركة ▾</button>
-    <button class="pbtn" id="abBook" type="button">☆ حفظ</button>
-    <button class="pbtn" id="abClose" type="button">✕</button>
+    <div class="ab-top">
+      <span class="ab-title" id="abTitle"></span>
+      <button class="pbtn" id="abClose" type="button">✕</button>
+    </div>
+    <div class="ab-btns">
+      <button class="pbtn" id="abPlay" type="button">استماع مرة</button>
+      <button class="pbtn" id="abRepeat" type="button">تكرار للحفظ ▾</button>
+      <button class="pbtn" id="abTafsir" type="button">التفسير</button>
+      <button class="pbtn" id="abAsbab" type="button">أسباب النزول</button>
+      <button class="pbtn" id="abMenuShare" type="button">مشاركة ▾</button>
+      <button class="pbtn" id="abBook" type="button">☆ حفظ</button>
+    </div>
   </div>
   <div class="ab-sub" id="abRepeatRow" style="display:none">
     <span>عدد مرات التكرار:</span>
@@ -439,7 +466,7 @@ function renderSurahs(){
   $('surah-list').innerHTML = visible.map(([n, s]) => {
     const on = playingSurah === n, fav = favs.includes(n);
     const chk = multiMode ? `<input type="checkbox" class="mchk" data-n="${n}" ${multiSel.has(n)?'checked':''} title="تحديد">` : '';
-    return `<div class="surah ${on?'playing':''}" id="surah-${n}">
+    return `<div class="surah ${on?'playing':''} ${multiMode?'multi':''}" id="surah-${n}">
       ${chk}
       <button class="fav ${fav?'on':''}" data-n="${n}" title="مفضلة">${fav?'★':'☆'}</button>
       <div class="snum">${arNum(n)}</div>
@@ -742,7 +769,7 @@ function toggleSub(id, kind){
   const el = $(id);
   const showing = el.style.display !== 'none' && (!kind || panelKind === kind);
   hideSubs();
-  if (!showing) { el.style.display = 'flex'; if (kind) panelKind = kind; }
+  if (!showing) { el.style.display = (id === 'abPanel') ? 'block' : 'flex'; if (kind) panelKind = kind; layoutBars(); }
   return !showing;
 }
 if (!state.books) state.books = { pages: [], ayahs: [] };
@@ -1450,6 +1477,23 @@ $('pImgBtn').onclick = () => {
 if (state.notify && 'Notification' in window && Notification.permission === 'granted') {
   schedulePrayerNotifications();
 }
+
+// ===== ترتيب الشريط السفلي: قائمة الآية فوق المشغل + مسافة أسفل الصفحة =====
+function layoutBars(){
+  const pOn = player.classList.contains('on');
+  const pH = pOn ? player.offsetHeight : 0;
+  const bar = $('ayahBar');
+  const barOn = bar.classList.contains('on');
+  const want = pH + 'px';
+  if (bar.style.bottom !== want) bar.style.bottom = want;
+  const bH = barOn ? bar.offsetHeight : 0;
+  const pad = (pH + bH + 12) + 'px';
+  if (document.body.style.paddingBottom !== pad) document.body.style.paddingBottom = pad;
+}
+new MutationObserver(layoutBars).observe(player, { attributes: true, attributeFilter: ['class', 'style'] });
+new MutationObserver(layoutBars).observe($('ayahBar'), { attributes: true, attributeFilter: ['class', 'style'], childList: true, subtree: true });
+window.addEventListener('resize', layoutBars);
+layoutBars();
 
 // ===== البداية =====
 const fromHash = readHash();
