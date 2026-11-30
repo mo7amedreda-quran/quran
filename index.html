@@ -1865,7 +1865,7 @@ function memAyah(){
   mem.w = 0;
   mem.miss = {};
   mem.ayahErr = false;
-  mem.nwords = mem.words.map(normT);
+  mem.nwords = mem.words.map(memKey);
   memRenderAyah();
   memRenderHead();
   memSetStatus('');
@@ -1888,6 +1888,7 @@ function memSetStatus(t){ $('memStatus').textContent = t || ''; }
 
 // ===== التسميع الصوتي (Web Speech API) =====
 function memSR(){ return window.SpeechRecognition || window.webkitSpeechRecognition || null; }
+function memKey(t){ return normT(t).replace(/ا/g, ''); }
 let memRec = null;
 function memMicUi(){
   $('memMic').textContent = mem && mem.listening ? 'إيقاف التسميع' : 'ابدأ التسميع';
@@ -1920,7 +1921,7 @@ function memFeedToken(t){
 }
 function memFeed(text){
   if (!mem || !mem.active) return;
-  normT(text).split(/\s+/).filter(Boolean).forEach(memFeedToken);
+  normT(text).split(/\s+/).filter(Boolean).map(memKey).forEach(memFeedToken);
 }
 function memAyahDone(manual){
   if (manual) {
@@ -2052,4 +2053,4 @@ if (fromHash) {
 }
 </script>
 </body>
-        </html>
+                             </html>
