@@ -114,6 +114,10 @@ footer a{color:var(--accent-ink)}
   #pageBox{position:absolute; inset:0; border:none; font-size:16pt}
   #pageFoot{position:fixed; bottom:0; left:0; right:0}
 }
+.ptoggle{position:absolute; top:-13px; inset-inline-start:16px; width:36px; height:22px; border:1px solid var(--line); border-bottom:none; border-radius:8px 8px 0 0; background:var(--bg); color:var(--muted); font-size:12px; cursor:pointer; line-height:1; font-family:inherit}
+.ptoggle:hover{color:var(--accent-ink); border-color:var(--accent)}
+.player.min .player-inner{display:none}
+.player.min{padding:6px 14px}
 @media (max-width:480px){
   .btn{padding:7px 10px; font-size:12px}
   .sname{font-size:14px; white-space:nowrap}
@@ -164,6 +168,7 @@ footer a{color:var(--accent-ink)}
     <button class="chip" id="favFilter" type="button">المفضلة ★</button>
   </div>
   <div id="surah-list"></div>
+  <button class="showmore" id="moreSurahs" type="button" style="display:none"></button>
   <div class="empty" id="empty" style="display:none">لا توجد نتائج</div>
 
   <p class="kbd-hint">اختصارات الكيبورد: مسافة = تشغيل/إيقاف • N التالية • P السابقة • +/− السرعة • R تكرار • D ليلي • / بحث</p>
@@ -204,6 +209,7 @@ footer a{color:var(--accent-ink)}
 
 
 <div class="player" id="player">
+  <button class="ptoggle" id="playerToggle" type="button" title="إخفاء المشغل">▾</button>
   <div class="player-inner">
     <div class="pinfo"><span id="ptitle"></span></div>
     <div class="pstatus" id="pstatus"></div>
@@ -243,7 +249,7 @@ if (!SPEEDS.includes(state.speed)) state.speed = 1;
 if (typeof state.zoom !== 'number' || state.zoom < 0.8 || state.zoom > 1.4) state.zoom = 1;
 
 let playingSurah = state.s || null;
-let showFavsOnly = false, retryCount = 0, saveTimer = 0, downloading = false;
+let showFavsOnly = false, expandSurahs = false, retryCount = 0, saveTimer = 0, downloading = false;
 let reciterQuery = '', expandReciters = false;
 let sleepStep = 0, sleepEnd = 0, sleepTicker = null;
 
@@ -337,12 +343,30 @@ $('reciterSearch').addEventListener('input', (e) => { reciterQuery = e.target.va
 // ===== السور =====
 function renderSurahs(){
   const q = norm($('search').value.trim());
-  let shown = 0;
-  $('surah-list').innerHTML = SURAHS.map((s, i) => {
+  const rows = [];
+  SURAHS.forEach((s, i) => {
     const n = i + 1;
-    if (showFavsOnly && !favs.includes(n)) return '';
-    if (q && !norm(s.ar).includes(q) && !s.lat.includes(q) && !String(n).includes(q)) return '';
-    shown++;
+    if (showFavsOnly && !favs.includes(n)) return;
+    if (q && !norm(s.ar).includes(q) && !s.lat.includes(q) && !String(n).includes(q)) return;
+    rows.push([n, s]);
+  });
+  let visible = rows;
+  const collapsing = !q && !showFavsOnly && rows.length > 10 && !expandSurahs;
+  if (collapsing) {
+    visible = rows.slice(0, 10);
+    if (playingSurah !== null && !visible.some(([n]) => n === playingSurah)) {
+      const hit = rows.find(([n]) => n === playingSurah);
+      if (hit) visible = visible.concat([hit]).sort((a, b) => a[0] - b[0]);
+    }
+  }
+  const moreBtn = $('moreSurahs');
+  if (!q && !showFavsOnly && rows.length > 10) {
+    moreBtn.style.display = '';
+    moreBtn.textContent = expandSurahs ? 'عرض أقل' : 'عرض باقي السور (' + arNum(rows.length - 10) + ')';
+  } else {
+    moreBtn.style.display = 'none';
+  }
+  $('surah-list').innerHTML = visible.map(([n, s]) => {
     const on = playingSurah === n, fav = favs.includes(n);
     return `<div class="surah ${on?'playing':''}" id="surah-${n}">
       <button class="fav ${fav?'on':''}" data-n="${n}" title="مفضلة">${fav?'★':'☆'}</button>
@@ -355,7 +379,7 @@ function renderSurahs(){
       <button class="btn btn-dl" data-n="${n}">تحميل</button>
     </div>`;
   }).join('');
-  $('empty').style.display = shown ? 'none' : 'block';
+  $('empty').style.display = rows.length ? 'none' : 'block';
   document.querySelectorAll('.btn-play').forEach(b => b.onclick = () => {
     const n = +b.dataset.n;
     if (playingSurah === n) { if (audio.paused && audio.src) audio.play().catch(()=>{}); else { audio.pause(); } }
@@ -543,6 +567,16 @@ $('favFilter').onclick = () => {
 };
 
 $('search').addEventListener('input', renderSurahs);
+$('moreSurahs').onclick = () => { expandSurahs = !expandSurahs; renderSurahs(); };
+
+// إخفاء/إظهار المشغل
+function renderPlayerMin(){
+  player.classList.toggle('min', !!state.pmin);
+  $('playerToggle').textContent = state.pmin ? '▴' : '▾';
+  $('playerToggle').title = state.pmin ? 'إظهار المشغل' : 'إخفاء المشغل';
+}
+$('playerToggle').onclick = () => { state.pmin = !state.pmin; save(); renderPlayerMin(); };
+renderPlayerMin();
 
 // ===== اختصارات الكيبورد =====
 document.addEventListener('keydown', (e) => {
