@@ -1375,21 +1375,35 @@ async function zipFlow(list){
     for (let i = 0; i < list.length && !khatmaCancel; i++) {
       const n = list[i], name = fileName(n);
       pstatus.textContent = 'جارٍ تجهيز الـ ZIP (' + arNum(i + 1) + '/' + arNum(list.length) + '): ' + name;
-      const resp = await fetch(surahUrl(state.r, n));
-      if (!resp.ok || !resp.body) throw new Error('http ' + resp.status);
+      // تحميل السورة بالتدفق مع استكمال تلقائي لو النت قطع (Range) — حتى ٥ محاولات
       const chunks = [];
-      let fsize = 0;
-      const reader = resp.body.getReader();
-      for (;;) {
-        if (khatmaCancel) { try { reader.cancel(); } catch(e) {} break; }
-        const { done, value } = await reader.read();
-        if (done) break;
-        chunks.push(value);
-        fsize += value.length;
-        pstatus.textContent = 'جارٍ تجهيز الـ ZIP (' + arNum(i + 1) + '/' + arNum(list.length) + '): ' + name + ' — ' + fmtMB(bytes + fsize);
-        fill.style.width = Math.round((i + Math.min(fsize / (30 * 1048576), 1)) / list.length * 100) + '%';
+      let fsize = 0, failed = false;
+      for (let attempt = 0; attempt < 5 && !khatmaCancel; attempt++) {
+        try {
+          if (attempt) {
+            pstatus.textContent = 'النت قطع — بنكمل تحميل ' + name + ' من ' + fmtMB(bytes + fsize) + ' (محاولة ' + arNum(attempt + 1) + ')…';
+            await new Promise(r => setTimeout(r, 1200));
+          }
+          const resp = await fetch(surahUrl(state.r, n), fsize ? { headers: { Range: 'bytes=' + fsize + '-' } } : {});
+          if (!resp.ok && resp.status !== 206) throw new Error('http ' + resp.status);
+          if (!resp.body) throw new Error('no body');
+          const reader = resp.body.getReader();
+          for (;;) {
+            if (khatmaCancel) { try { reader.cancel(); } catch(e) {} break; }
+            const { done, value } = await reader.read();
+            if (done) break;
+            chunks.push(value);
+            fsize += value.length;
+            pstatus.textContent = 'جارٍ تجهيز الـ ZIP (' + arNum(i + 1) + '/' + arNum(list.length) + '): ' + name + ' — ' + fmtMB(bytes + fsize);
+            fill.style.width = Math.round((i + Math.min(fsize / (30 * 1048576), 1)) / list.length * 100) + '%';
+          }
+          break; // خلصت السورة
+        } catch(e) {
+          if (attempt === 4) failed = true;
+        }
       }
       if (khatmaCancel) break;
+      if (failed) throw new Error('fetch failed');
       const buf = new Uint8Array(fsize);
       let po = 0;
       for (const c of chunks) { buf.set(c, po); po += c.length; }
