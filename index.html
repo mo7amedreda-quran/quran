@@ -137,9 +137,11 @@ body.dark .memgo{color:#e5e7eb}
 .memayah{font-family:'Amiri Quran',serif; font-size:22px; line-height:2.6; text-align:center}
 .wh{display:inline-block; min-width:2.6em; border-bottom:2px dashed var(--line); margin:0 2px}
 .w-good{color:var(--accent-ink)}
-.w-miss{color:#b45309; text-decoration:underline dotted}
+.w-miss{color:#dc2626; text-decoration:underline dotted}
+.memlive{min-height:22px; font-size:14px; color:var(--muted); text-align:center; margin-top:4px}
+.memstatus{min-height:18px; font-size:13px; color:#dc2626; text-align:center; margin-top:4px}
+.memnote{font-size:12px; color:var(--muted); text-align:center; margin-top:4px}
 .memh{margin:0 0 8px; font-size:16px}
-#memInput.err{border-color:#dc2626}
 #memResult{line-height:2; font-size:15px}
 #memWeak{margin-top:8px; font-size:14px; color:var(--muted); line-height:2}
 #memWeak b{color:#b45309}
@@ -278,6 +280,7 @@ body.dark .memgo{color:#e5e7eb}
         <label class="memlab">إلى آية <input class="search pgnum" id="memTo" type="number" min="1" value="7"></label>
         <button class="chip" id="memPageBtn" type="button">صفحة المصحف الحالية</button>
       </div>
+      <div class="memstatus" id="memNoSupport" style="display:none; text-align:right">المتصفح ده مش بيدعم التسميع الصوتي. افتح الموقع في جوجل كروم على موبايل أندرويد وجرب من هناك.</div>
       <div class="memrow">
         <button class="chip memgo" id="memStart" type="button">ابدأ الاختبار</button>
         <button class="chip" id="memClose" type="button">إغلاق</button>
@@ -290,13 +293,14 @@ body.dark .memgo{color:#e5e7eb}
         <span class="memscore" id="memScore"></span>
       </div>
       <div class="memayah" id="memAyah"></div>
-      <div class="memrow">
-        <input class="search" id="memInput" type="text" placeholder="اكتب الكلمة الجاية…" autocomplete="off" autocorrect="off" autocapitalize="off">
-      </div>
-      <div class="memrow">
-        <button class="chip" id="memSkip" type="button">تخطي الكلمة</button>
+      <div class="memlive" id="memLive"></div>
+      <div class="memstatus" id="memStatus"></div>
+      <div class="memrow" style="justify-content:center">
+        <button class="chip memgo" id="memMic" type="button">ابدأ التسميع</button>
+        <button class="chip" id="memEndAyah" type="button">إنهاء الآية</button>
         <button class="chip" id="memQuit" type="button">إنهاء الاختبار</button>
       </div>
+      <div class="memnote">التسميع الصوتي بيحتاج إنترنت شغال. أحسن تجربة على جوجل كروم في أندرويد.</div>
     </div>
     <div id="memDone" style="display:none">
       <h4 class="memh">النتيجة</h4>
@@ -1818,16 +1822,18 @@ $('memBtn').onclick = () => {
   const p = $('memPanel');
   const open = p.style.display !== 'none';
   p.style.display = open ? 'none' : 'block';
+  if (open && mem) memMicStop();
   if (!open) {
     $('memSetup').style.display = 'block';
     $('memTest').style.display = 'none';
     $('memDone').style.display = 'none';
+    $('memNoSupport').style.display = memSR() ? 'none' : 'block';
     const aya = selAyah;
     if (aya) { $('memSurah').value = aya.s; $('memFrom').value = aya.a; $('memTo').value = aya.a; }
     p.scrollIntoView({ block: 'nearest' });
   }
 };
-$('memClose').onclick = () => { $('memPanel').style.display = 'none'; };
+$('memClose').onclick = () => { memMicStop(); $('memPanel').style.display = 'none'; };
 $('memPageBtn').onclick = () => {
   const r = QDATA.pages[curPage - 1][0];
   const last = QDATA.pages[curPage - 1][QDATA.pages[curPage - 1].length - 1];
@@ -1841,14 +1847,16 @@ function memStartTest(s, a1, a2){
   const max = SURAHS[s - 1].ayahs;
   a1 = Math.max(1, Math.min(max, a1 || 1));
   a2 = Math.max(a1, Math.min(max, a2 || a1));
-  mem = { s, list: [], i: 0, ok: 0, err: 0, skip: 0, weak: [], ayahErr: false };
+  mem = { s, list: [], i: 0, ok: 0, err: 0, skip: 0, weak: [], ayahErr: false, active: true, listening: false };
   for (let a = a1; a <= a2; a++) mem.list.push(a);
   $('memSetup').style.display = 'none';
   $('memDone').style.display = 'none';
   $('memTest').style.display = 'block';
+  memMicUi();
   memAyah();
 }
 $('memStart').onclick = () => {
+  if (!memSR()) { $('memNoSupport').style.display = 'block'; return; }
   memStartTest(parseInt($('memSurah').value, 10), parseInt($('memFrom').value, 10), parseInt($('memTo').value, 10));
 };
 function memAyah(){
@@ -1857,11 +1865,11 @@ function memAyah(){
   mem.w = 0;
   mem.miss = {};
   mem.ayahErr = false;
+  mem.nwords = mem.words.map(normT);
   memRenderAyah();
   memRenderHead();
-  const inp = $('memInput');
-  inp.value = ''; inp.classList.remove('err');
-  setTimeout(() => inp.focus(), 50);
+  memSetStatus('');
+  $('memLive').textContent = '';
 }
 function memRenderAyah(){
   const a = mem.list[mem.i];
@@ -1874,54 +1882,133 @@ function memRenderAyah(){
 }
 function memRenderHead(){
   $('memProg').textContent = 'آية ' + arNum(mem.i + 1) + ' من ' + arNum(mem.list.length);
-  $('memScore').textContent = 'صحيح: ' + arNum(mem.ok) + ' • خطأ: ' + arNum(mem.err) + ' • متخطى: ' + arNum(mem.skip);
+  $('memScore').textContent = 'صحيح: ' + arNum(mem.ok) + ' • غلط: ' + arNum(mem.err) + ' • ناقص: ' + arNum(mem.skip);
 }
-function memNextWord(correct){
-  if (correct) mem.ok++;
-  else { mem.skip++; mem.miss[mem.w] = true; mem.ayahErr = true; }
+function memSetStatus(t){ $('memStatus').textContent = t || ''; }
+
+// ===== التسميع الصوتي (Web Speech API) =====
+function memSR(){ return window.SpeechRecognition || window.webkitSpeechRecognition || null; }
+let memRec = null;
+function memMicUi(){
+  $('memMic').textContent = mem && mem.listening ? 'إيقاف التسميع' : 'ابدأ التسميع';
+}
+function memWordGood(){
+  mem.ok++;
   mem.w++;
   memRenderAyah();
   memRenderHead();
-  if (mem.w >= mem.words.length) {
-    if (mem.ayahErr) mem.weak.push(mem.list[mem.i]);
-    mem.i++;
-    if (mem.i < mem.list.length) setTimeout(memAyah, 700);
-    else setTimeout(memFinish, 700);
-  }
+  if (mem.w >= mem.words.length) memAyahDone(false);
 }
-$('memInput').addEventListener('keydown', (e) => {
-  e.stopPropagation();
-  if (e.key === 'Enter') { e.preventDefault(); memTryWord(true); }
-});
-$('memInput').addEventListener('input', () => {
-  const v = $('memInput').value;
-  if (/\s$/.test(v)) memTryWord(false);
-});
-function memTryWord(enter){
-  const inp = $('memInput');
-  const word = inp.value.trim();
-  if (!word) return;
-  if (normT(word) === normT(mem.words[mem.w])) {
-    inp.value = '';
-    inp.classList.remove('err');
-    memNextWord(true);
-  } else {
-    mem.err++;
-    mem.ayahErr = true;
-    inp.classList.add('err');
-    if (enter) inp.select();
+function memWordMiss(){
+  mem.skip++;
+  mem.miss[mem.w] = true;
+  mem.ayahErr = true;
+  mem.w++;
+}
+function memFeedToken(t){
+  if (!mem || !mem.active || mem.w >= mem.words.length) return;
+  if (t === mem.nwords[mem.w]) { memWordGood(); return; }
+  const nxt = mem.w + 1 < mem.words.length ? mem.nwords[mem.w + 1] : null;
+  if (nxt && t === nxt) {
+    memWordMiss();
+    memWordGood();
+    return;
+  }
+  mem.err++;
+  mem.ayahErr = true;
+  memRenderHead();
+}
+function memFeed(text){
+  if (!mem || !mem.active) return;
+  normT(text).split(/\s+/).filter(Boolean).forEach(memFeedToken);
+}
+function memAyahDone(manual){
+  if (manual) {
+    while (mem.w < mem.words.length) memWordMiss();
+    memRenderAyah();
     memRenderHead();
   }
+  if (mem.ayahErr) mem.weak.push(mem.list[mem.i]);
+  mem.i++;
+  if (mem.i < mem.list.length) setTimeout(memAyah, 700);
+  else setTimeout(memFinish, 700);
 }
-$('memSkip').onclick = () => { $('memInput').value = ''; $('memInput').classList.remove('err'); memNextWord(false); };
+function memMicStart(){
+  const SR = memSR();
+  if (!SR) { memSetStatus('المتصفح ده مش بيدعم التسميع الصوتي. جرّب جوجل كروم على أندرويد.'); return; }
+  if (memRec) { const old = memRec; memRec = null; try { old.stop(); } catch (e) {} }
+  const rec = new SR();
+  memRec = rec;
+  rec.lang = 'ar-SA';
+  rec.continuous = true;
+  rec.interimResults = true;
+  rec.maxAlternatives = 1;
+  rec.onresult = (e) => {
+    let fin = '', interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const r = e.results[i];
+      if (r.isFinal) fin += r[0].transcript + ' ';
+      else interim = r[0].transcript;
+    }
+    if (fin) memFeed(fin);
+    $('memLive').textContent = interim ? '… ' + interim : '';
+  };
+  rec.onerror = (e) => {
+    const err = e && e.error;
+    if (err === 'not-allowed' || err === 'service-not-allowed') {
+      if (mem) mem.listening = false;
+      memMicUi();
+      memSetStatus('إذن المايكروفون مرفوض. اسمح بالمايك من أيقونة القفل جنب عنوان الموقع، وبعدين دوس "ابدأ التسميع" تاني.');
+    } else if (err === 'audio-capture') {
+      if (mem) mem.listening = false;
+      memMicUi();
+      memSetStatus('مفيش مايكروفون متاح. اتأكد إن المايك شغال وجرب تاني.');
+    } else if (err === 'network') {
+      if (mem) mem.listening = false;
+      memMicUi();
+      memSetStatus('التعرف على الصوت محتاج إنترنت شغال. اتأكد من الاتصال وجرب تاني.');
+    } else if (err === 'no-speech') {
+      memSetStatus('مسمعتش صوت. اتكلم بوضوح قريب من المايك.');
+    } else {
+      memSetStatus('حصلت مشكلة في التسميع. جرب تاني.');
+    }
+  };
+  rec.onend = () => {
+    if (mem && mem.listening && memRec === rec) {
+      try { rec.start(); } catch (e) {}
+    } else {
+      memMicUi();
+    }
+  };
+  try {
+    rec.start();
+    if (mem) mem.listening = true;
+    memMicUi();
+    memSetStatus('');
+  } catch (e) {
+    memSetStatus('مش قادر أفتح المايك. جرب تاني.');
+  }
+}
+function memMicStop(){
+  if (mem) mem.listening = false;
+  if (memRec) { const r = memRec; memRec = null; try { r.stop(); } catch (e) {} }
+  memMicUi();
+}
+$('memMic').onclick = () => { if (mem && mem.listening) memMicStop(); else memMicStart(); };
+$('memEndAyah').onclick = () => {
+  if (!mem || !mem.active || mem.w >= mem.words.length) return;
+  memAyahDone(true);
+};
 $('memQuit').onclick = () => memFinish();
 function memFinish(){
+  mem.active = false;
+  memMicStop();
   if (mem.ayahErr && mem.w < mem.words.length) mem.weak.push(mem.list[mem.i]);
   $('memTest').style.display = 'none';
   $('memDone').style.display = 'block';
   const total = mem.ok + mem.skip;
   let res = '<div>كلمات صحيحة: <b>' + arNum(mem.ok) + '</b> من ' + arNum(total + (mem.words ? mem.words.length - mem.w : 0)) + '</div>' +
-    '<div>محاولات غلط: <b>' + arNum(mem.err) + '</b> • كلمات متخطاة: <b>' + arNum(mem.skip) + '</b></div>';
+    '<div>كلمات غلط أو مش واضحة: <b>' + arNum(mem.err) + '</b> • كلمات ناقصة: <b>' + arNum(mem.skip) + '</b></div>';
   $('memResult').innerHTML = res;
   if (mem.weak.length) {
     $('memWeak').innerHTML = 'الآيات اللي محتاجة مراجعة: <b>' + mem.weak.map(a => 'آية ' + arNum(a)).join('، ') + '</b> — راجعها في المصحف وجرب تاني.';
@@ -1965,4 +2052,4 @@ if (fromHash) {
 }
 </script>
 </body>
-</html>
+        </html>
