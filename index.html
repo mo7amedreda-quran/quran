@@ -58,7 +58,7 @@ body{font-family:'Cairo',system-ui,sans-serif; background:var(--bg); color:var(-
 .toolbar .search.pgnum{flex:0 0 auto}
 .reader-bar{display:grid; grid-template-columns:auto auto 64px auto auto; gap:8px; align-items:center}
 .reader-bar2{display:grid; grid-template-columns:1fr auto; gap:8px; margin-top:8px}
-.marks-bar{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:8px}
+.marks-bar{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px}
 .marks-bar .chip{width:100%; text-align:center}
 #pgNum{text-align:center}
 .wird-grid{display:grid; gap:10px; margin-top:8px}
@@ -452,7 +452,8 @@ function renderReciters(){
     rendered++;
     const photo = RECITER_PHOTOS[r.name];
     const parts = r.name.trim().split(/\s+/);
-    const initials = (parts[0] ? parts[0][0] : '') + (parts.length > 1 ? parts[parts.length - 1][0] : '');
+    const last = (parts[parts.length - 1] || '').replace(/^ال/, '');
+    const initials = (parts[0] ? parts[0][0] : '') + (last ? last[0] : '');
     const img = photo
       ? `<img class="rphoto" src="${photo}" alt="" loading="lazy" onerror="this.outerHTML='<div class=\'ravatar\'>${initials}</div>'">`
       : `<div class="ravatar">${initials}</div>`;
