@@ -116,6 +116,7 @@ footer a{color:var(--accent-ink)}
 .ayahbar .ab-btns{display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:8px}
 .ayahbar .ab-btns .pbtn{padding:8px 4px; font-size:12px; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .ayahbar .ab-sub .pbtn{white-space:nowrap}
+.ayahbar .rpnum{width:64px; text-align:center; padding:6px 8px}
 .ayahbar .ab-sub{max-width:860px; margin:8px auto 0; display:flex; gap:6px; flex-wrap:wrap; align-items:center; font-size:13px; color:var(--muted)}
 .ayahbar .ab-panel{max-width:860px; margin:8px auto 0; max-height:38vh; overflow:auto; border:1px solid var(--line); border-radius:8px; background:var(--card); padding:12px 14px; font-size:15px; line-height:1.9}
 .ayahbar .ab-panel h4{margin:0 0 6px; font-size:14px; color:var(--accent)}
@@ -280,11 +281,19 @@ footer a{color:var(--accent-ink)}
     </div>
   </div>
   <div class="ab-sub" id="abRepeatRow" style="display:none">
-    <span>عدد مرات التكرار:</span>
+    <span>من آية</span>
+    <input class="search pgnum rpnum" id="rpFrom" type="number" min="1" value="1">
+    <span>لآية</span>
+    <input class="search pgnum rpnum" id="rpTo" type="number" min="1" value="1">
+    <span>التكرار:</span>
     <button class="pbtn rpt" data-c="2" type="button">٢</button>
     <button class="pbtn rpt" data-c="3" type="button">٣</button>
     <button class="pbtn rpt" data-c="5" type="button">٥</button>
     <button class="pbtn rpt" data-c="10" type="button">١٠</button>
+  </div>
+  <div class="ab-sub" id="abRangeRow" style="display:none">
+    <button class="pbtn" id="abRangeDl" type="button">تحميل المقطع كملف صوتي</button>
+    <button class="pbtn" id="abRangeShare" type="button">مشاركة المقطع صوت</button>
   </div>
   <div class="ab-sub" id="abShareRow" style="display:none">
     <button class="pbtn" id="abCopy" type="button">نص</button>
@@ -755,12 +764,13 @@ QDATA.pages.forEach((ranges, pi) => {
   ranges.forEach(([s, a1, a2, g]) => { for (let a = a1; a <= a2; a++) ayahPage[g + (a - a1)] = pi + 1; });
 });
 let curPage = 1, selAyah = null, ayahAudio = null, ayahPlaying = false;
-let ayahMode = 'flow', ayahRepeatLeft = 0, panelKind = null;
+let ayahMode = 'flow', ayahRepeatLeft = 0, rangeFrom = 1, rangeTo = 1, panelKind = null;
 const tafsirCache = {};
 let asbabData = null;
 const escH = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 function hideSubs(){
   $('abRepeatRow').style.display = 'none';
+  $('abRangeRow').style.display = 'none';
   $('abShareRow').style.display = 'none';
   $('abPanel').style.display = 'none';
   panelKind = null;
@@ -938,7 +948,7 @@ function ayahAudioUrl(g){
 }
 function renderAyahPlayBtn(){ $('abPlay').textContent = ayahPlaying ? 'إيقاف' : 'استماع مرة'; }
 function renderRepeatBtn(){
-  $('abRepeat').textContent = (ayahMode === 'repeat' && ayahPlaying)
+  $('abRepeat').textContent = (ayahMode === 'range' && ayahPlaying)
     ? 'إيقاف التكرار (' + arNum(ayahRepeatLeft) + ')'
     : 'تكرار للحفظ ▾';
 }
@@ -955,27 +965,25 @@ $('abPlay').onclick = () => {
   playAyah(selAyah.s, selAyah.a, 'once');
 };
 function playAyah(s, a, mode, times){
-  stopAyahAudio();
+  if (ayahAudio) { ayahAudio.pause(); ayahAudio = null; }
+  ayahPlaying = false;
   ayahMode = mode || 'flow';
-  ayahRepeatLeft = times || 0;
+  if (times !== undefined) ayahRepeatLeft = times;
   const sd = QDATA.surahs[s - 1];
   const g = sd.g + a - 1;
   selAyah = { s, a, g };
   $('abTitle').textContent = 'بيتم تشغيل آية ' + arNum(a) + ' — سورة ' + SURAHS[s - 1].ar +
-    (ayahMode === 'repeat' ? ' (تكرار ' + arNum(ayahRepeatLeft) + ' ' + (ayahRepeatLeft > 2 ? 'مرات' : 'مرة') + ')' : '');
+    (ayahMode === 'range' ? ' (من ' + arNum(rangeFrom) + ' لـ ' + arNum(rangeTo) + ' — باقي ' + arNum(ayahRepeatLeft) + ' ' + (ayahRepeatLeft > 2 ? 'مرات' : 'مرة') + ')' : '');
   ayahAudio = new Audio(ayahAudioUrl(g));
   ayahPlaying = true;
   renderAyahPlayBtn();
   renderRepeatBtn();
   ayahAudio.onended = () => {
     if (ayahMode === 'once') { stopAyahAudio(); return; }
-    if (ayahMode === 'repeat') {
-      if (ayahRepeatLeft > 1) {
-        ayahRepeatLeft--;
-        renderRepeatBtn();
-        ayahAudio.currentTime = 0;
-        ayahAudio.play().catch(() => stopAyahAudio());
-      } else stopAyahAudio();
+    if (ayahMode === 'range') {
+      if (a < rangeTo) { playAyah(s, a + 1, 'range'); return; }
+      if (ayahRepeatLeft > 1) { ayahRepeatLeft--; playAyah(s, rangeFrom, 'range'); return; }
+      stopAyahAudio();
       return;
     }
     if (a < sd.a.length) playAyah(s, a + 1);
@@ -988,14 +996,93 @@ function playAyah(s, a, mode, times){
 
 // --- تكرار الآية للحفظ ---
 $('abRepeat').onclick = () => {
-  if (ayahMode === 'repeat' && ayahPlaying) { stopAyahAudio(); return; }
-  toggleSub('abRepeatRow');
+  if (ayahMode === 'range' && ayahPlaying) { stopAyahAudio(); return; }
+  if (!selAyah) return;
+  const sd = QDATA.surahs[selAyah.s - 1];
+  $('rpFrom').max = sd.a.length;
+  $('rpTo').max = sd.a.length;
+  $('rpFrom').value = selAyah.a;
+  $('rpTo').value = Math.min(sd.a.length, selAyah.a + 2);
+  const showing = toggleSub('abRepeatRow');
+  $('abRangeRow').style.display = showing ? 'flex' : 'none';
+  layoutBars();
 };
+function readRange(){
+  const sd = QDATA.surahs[selAyah.s - 1];
+  let from = Math.max(1, Math.min(sd.a.length, +$('rpFrom').value || selAyah.a));
+  let to = Math.max(1, Math.min(sd.a.length, +$('rpTo').value || selAyah.a));
+  if (from > to) { const t = from; from = to; to = t; }
+  return [from, to];
+}
 document.querySelectorAll('.rpt').forEach(b => b.onclick = () => {
   if (!selAyah) return;
+  const [from, to] = readRange();
+  if (to - from + 1 > 50) { $('abTitle').textContent = 'اختار ٥٠ آية كحد أقصى في المرة'; return; }
+  rangeFrom = from; rangeTo = to;
   hideSubs();
-  playAyah(selAyah.s, selAyah.a, 'repeat', +b.dataset.c);
+  playAyah(selAyah.s, from, 'range', +b.dataset.c);
 });
+
+// --- تحميل/مشاركة المقطع الصوتي (دمج الآيات في ملف واحد) ---
+function stripId3(u8){
+  if (u8.length > 10 && u8[0] === 0x49 && u8[1] === 0x44 && u8[2] === 0x33) {
+    const size = ((u8[6] & 0x7f) << 21) | ((u8[7] & 0x7f) << 14) | ((u8[8] & 0x7f) << 7) | (u8[9] & 0x7f);
+    return u8.subarray(10 + size);
+  }
+  return u8;
+}
+async function buildRangeAudio(s, from, to){
+  const sd = QDATA.surahs[s - 1];
+  const parts = [];
+  for (let a = from; a <= to; a++) {
+    $('abTitle').textContent = 'جارٍ تجهيز الصوت (' + arNum(a - from + 1) + '/' + arNum(to - from + 1) + ')…';
+    const g = sd.g + a - 1;
+    const r = await fetch(ayahAudioUrl(g));
+    if (!r.ok) throw new Error('http ' + r.status);
+    let u8 = new Uint8Array(await r.arrayBuffer());
+    if (parts.length) u8 = stripId3(u8);
+    parts.push(u8);
+  }
+  return new Blob(parts, { type: 'audio/mpeg' });
+}
+function downloadBlob(blob, name){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+async function rangeAudioFlow(share){
+  if (!selAyah) return;
+  if (downloading) { $('abTitle').textContent = 'في تجهيز شغال بالفعل، استنى يخلص'; return; }
+  const [from, to] = readRange();
+  if (to - from + 1 > 50) { $('abTitle').textContent = 'اختار ٥٠ آية كحد أقصى في المرة'; return; }
+  downloading = true;
+  try {
+    const blob = await buildRangeAudio(selAyah.s, from, to);
+    const name = 'surah-' + selAyah.s + '-ayah-' + from + '-' + to + '.mp3';
+    const recName = AYAH_ED[state.r] ? RECITERS[state.r].name : RECITERS[6].name;
+    const title = 'الآيات ' + arNum(from) + '–' + arNum(to) + ' من سورة ' + SURAHS[selAyah.s - 1].ar + ' — بصوت ' + recName;
+    if (share) {
+      const file = new File([blob], name, { type: 'audio/mpeg' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], title }); $('abTitle').textContent = 'تمت مشاركة المقطع'; }
+        catch(e) { $('abTitle').textContent = 'اتلغت المشاركة'; }
+      } else {
+        downloadBlob(blob, name);
+        $('abTitle').textContent = 'المشاركة بالملفات مش مدعومة في المتصفح ده — الملف اتنزّل بدلها';
+      }
+    } else {
+      downloadBlob(blob, name);
+      $('abTitle').textContent = 'تم تحميل المقطع الصوتي — تابعه في تنزيلات المتصفح';
+    }
+  } catch(e) {
+    $('abTitle').textContent = 'تعذر تجهيز الصوت — تأكد من النت وجرب تاني';
+  }
+  downloading = false;
+}
+$('abRangeDl').onclick = () => rangeAudioFlow(false);
+$('abRangeShare').onclick = () => rangeAudioFlow(true);
 
 // --- مشاركة الآية ---
 $('abMenuShare').onclick = () => toggleSub('abShareRow');
