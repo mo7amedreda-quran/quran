@@ -1376,9 +1376,24 @@ async function zipFlow(list){
       const n = list[i], name = fileName(n);
       pstatus.textContent = 'جارٍ تجهيز الـ ZIP (' + arNum(i + 1) + '/' + arNum(list.length) + '): ' + name;
       const resp = await fetch(surahUrl(state.r, n));
-      if (!resp.ok) throw new Error('http ' + resp.status);
-      const buf = new Uint8Array(await resp.arrayBuffer());
-      bytes += buf.length;
+      if (!resp.ok || !resp.body) throw new Error('http ' + resp.status);
+      const chunks = [];
+      let fsize = 0;
+      const reader = resp.body.getReader();
+      for (;;) {
+        if (khatmaCancel) { try { reader.cancel(); } catch(e) {} break; }
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        fsize += value.length;
+        pstatus.textContent = 'جارٍ تجهيز الـ ZIP (' + arNum(i + 1) + '/' + arNum(list.length) + '): ' + name + ' — ' + fmtMB(bytes + fsize);
+        fill.style.width = Math.round((i + Math.min(fsize / (30 * 1048576), 1)) / list.length * 100) + '%';
+      }
+      if (khatmaCancel) break;
+      const buf = new Uint8Array(fsize);
+      let po = 0;
+      for (const c of chunks) { buf.set(c, po); po += c.length; }
+      bytes += fsize;
       files.push({ name, data: buf });
       fill.style.width = Math.round((i + 1) / list.length * 100) + '%';
       pstatus.textContent = 'جارٍ تجهيز الـ ZIP (' + arNum(i + 1) + '/' + arNum(list.length) + '): ' + name + ' — ' + fmtMB(bytes);
