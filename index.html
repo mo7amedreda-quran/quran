@@ -126,6 +126,23 @@ footer a{color:var(--accent-ink)}
 .ayahbar .ab-panel .src{font-size:12px; color:var(--muted); margin-top:10px; border-top:1px solid var(--line); padding-top:6px}
 .ayahbar .ab-panel .occ-ayah{font-weight:bold;margin-bottom:4px;color:var(--accent)}
 .muted{color:var(--muted);font-size:14px}
+.mempanel{border:1px solid var(--line); border-radius:10px; background:var(--card); padding:12px; margin-top:8px}
+.memrow{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; align-items:center}
+.memlab{font-size:14px; color:var(--muted); display:flex; align-items:center; gap:6px}
+.memlab .pgnum{width:70px}
+.memgo{background:var(--accent-btn); color:#fff; border-color:var(--accent-btn)}
+body.dark .memgo{color:#e5e7eb}
+.memhead{display:flex; justify-content:space-between; gap:8px; font-size:13px; color:var(--muted); margin-bottom:8px; flex-wrap:wrap}
+.memscore{font-weight:700}
+.memayah{font-family:'Amiri Quran',serif; font-size:22px; line-height:2.6; text-align:center}
+.wh{display:inline-block; min-width:2.6em; border-bottom:2px dashed var(--line); margin:0 2px}
+.w-good{color:var(--accent-ink)}
+.w-miss{color:#b45309; text-decoration:underline dotted}
+.memh{margin:0 0 8px; font-size:16px}
+#memInput.err{border-color:#dc2626}
+#memResult{line-height:2; font-size:15px}
+#memWeak{margin-top:8px; font-size:14px; color:var(--muted); line-height:2}
+#memWeak b{color:#b45309}
 .occ{margin-bottom:10px}
 .qres{border:1px solid var(--line); border-radius:8px; background:var(--card); padding:10px 12px; margin-top:8px; cursor:pointer}
 .qres:hover{border-color:var(--accent)}
@@ -247,9 +264,50 @@ footer a{color:var(--accent-ink)}
     <button class="chip" id="pgTxt" type="button">تحميل الصفحة نص</button>
     <button class="chip" id="pgImg" type="button">الصفحة كصورة</button>
     <button class="chip" id="pgPdf" type="button">حفظ الصفحة كـ PDF</button>
+    <button class="chip" id="memBtn" type="button">اختبار الحفظ</button>
   </div>
   <div id="qResults"></div>
   <div id="marksList" style="display:none"></div>
+  <div class="mempanel" id="memPanel" style="display:none">
+    <div id="memSetup">
+      <div class="memrow">
+        <select class="search" id="memSurah"></select>
+      </div>
+      <div class="memrow">
+        <label class="memlab">من آية <input class="search pgnum" id="memFrom" type="number" min="1" value="1"></label>
+        <label class="memlab">إلى آية <input class="search pgnum" id="memTo" type="number" min="1" value="7"></label>
+        <button class="chip" id="memPageBtn" type="button">صفحة المصحف الحالية</button>
+      </div>
+      <div class="memrow">
+        <button class="chip memgo" id="memStart" type="button">ابدأ الاختبار</button>
+        <button class="chip" id="memClose" type="button">إغلاق</button>
+      </div>
+      <p class="kbd-hint">الآية بتظهر مخفية، وانت بتكتبها كلمة كلمة بالترتيب. الكلمة الصح بتتكشف، والغلط بيتحسب وبيظهر في النتيجة — من غير تشكيل.</p>
+    </div>
+    <div id="memTest" style="display:none">
+      <div class="memhead">
+        <span id="memProg"></span>
+        <span class="memscore" id="memScore"></span>
+      </div>
+      <div class="memayah" id="memAyah"></div>
+      <div class="memrow">
+        <input class="search" id="memInput" type="text" placeholder="اكتب الكلمة الجاية…" autocomplete="off" autocorrect="off" autocapitalize="off">
+      </div>
+      <div class="memrow">
+        <button class="chip" id="memSkip" type="button">تخطي الكلمة</button>
+        <button class="chip" id="memQuit" type="button">إنهاء الاختبار</button>
+      </div>
+    </div>
+    <div id="memDone" style="display:none">
+      <h4 class="memh">النتيجة</h4>
+      <div id="memResult"></div>
+      <div id="memWeak"></div>
+      <div class="memrow">
+        <button class="chip memgo" id="memRetryWeak" type="button" style="display:none">إعادة اختبار الأخطاء بس</button>
+        <button class="chip" id="memNew" type="button">اختبار جديد</button>
+      </div>
+    </div>
+  </div>
   <div class="page" id="pageBox"></div>
   <div class="pagefoot" id="pageFoot"></div>
 </main>
@@ -1750,6 +1808,139 @@ new MutationObserver(layoutBars).observe(player, { attributes: true, attributeFi
 new MutationObserver(layoutBars).observe($('ayahBar'), { attributes: true, attributeFilter: ['class', 'style'], childList: true, subtree: true });
 window.addEventListener('resize', layoutBars);
 layoutBars();
+
+// ===== اختبار الحفظ =====
+let mem = null;
+(function fillMemSurahs(){
+  $('memSurah').innerHTML = SURAHS.map((s, i) => '<option value="' + (i + 1) + '">' + (i + 1) + '. ' + s.ar + '</option>').join('');
+})();
+$('memBtn').onclick = () => {
+  const p = $('memPanel');
+  const open = p.style.display !== 'none';
+  p.style.display = open ? 'none' : 'block';
+  if (!open) {
+    $('memSetup').style.display = 'block';
+    $('memTest').style.display = 'none';
+    $('memDone').style.display = 'none';
+    const aya = selAyah;
+    if (aya) { $('memSurah').value = aya.s; $('memFrom').value = aya.a; $('memTo').value = aya.a; }
+    p.scrollIntoView({ block: 'nearest' });
+  }
+};
+$('memClose').onclick = () => { $('memPanel').style.display = 'none'; };
+$('memPageBtn').onclick = () => {
+  const r = QDATA.pages[curPage - 1][0];
+  const last = QDATA.pages[curPage - 1][QDATA.pages[curPage - 1].length - 1];
+  if (r[0] === last[0]) {
+    $('memSurah').value = r[0]; $('memFrom').value = r[1]; $('memTo').value = last[2];
+  } else {
+    $('memSurah').value = r[0]; $('memFrom').value = r[1]; $('memTo').value = SURAHS[r[0] - 1].ayahs;
+  }
+};
+function memStartTest(s, a1, a2){
+  const max = SURAHS[s - 1].ayahs;
+  a1 = Math.max(1, Math.min(max, a1 || 1));
+  a2 = Math.max(a1, Math.min(max, a2 || a1));
+  mem = { s, list: [], i: 0, ok: 0, err: 0, skip: 0, weak: [], ayahErr: false };
+  for (let a = a1; a <= a2; a++) mem.list.push(a);
+  $('memSetup').style.display = 'none';
+  $('memDone').style.display = 'none';
+  $('memTest').style.display = 'block';
+  memAyah();
+}
+$('memStart').onclick = () => {
+  memStartTest(parseInt($('memSurah').value, 10), parseInt($('memFrom').value, 10), parseInt($('memTo').value, 10));
+};
+function memAyah(){
+  const a = mem.list[mem.i];
+  mem.words = QDATA.surahs[mem.s - 1].a[a - 1].trim().split(/\s+/).filter(Boolean);
+  mem.w = 0;
+  mem.miss = {};
+  mem.ayahErr = false;
+  memRenderAyah();
+  memRenderHead();
+  const inp = $('memInput');
+  inp.value = ''; inp.classList.remove('err');
+  setTimeout(() => inp.focus(), 50);
+}
+function memRenderAyah(){
+  const a = mem.list[mem.i];
+  let out = '';
+  mem.words.forEach((w, i) => {
+    if (i < mem.w) out += '<span class="' + (mem.miss && mem.miss[i] ? 'w-miss' : 'w-good') + '">' + escH(w) + '</span> ';
+    else out += '<span class="wh"></span>';
+  });
+  $('memAyah').innerHTML = '<div style="font-size:13px; color:var(--muted); font-family:Cairo,sans-serif">سورة ' + SURAHS[mem.s - 1].ar + ' — آية ' + arNum(a) + '</div>' + out + '<span style="font-size:16px">﴿' + arNum(a) + '﴾</span>';
+}
+function memRenderHead(){
+  $('memProg').textContent = 'آية ' + arNum(mem.i + 1) + ' من ' + arNum(mem.list.length);
+  $('memScore').textContent = 'صحيح: ' + arNum(mem.ok) + ' • خطأ: ' + arNum(mem.err) + ' • متخطى: ' + arNum(mem.skip);
+}
+function memNextWord(correct){
+  if (correct) mem.ok++;
+  else { mem.skip++; mem.miss[mem.w] = true; mem.ayahErr = true; }
+  mem.w++;
+  memRenderAyah();
+  memRenderHead();
+  if (mem.w >= mem.words.length) {
+    if (mem.ayahErr) mem.weak.push(mem.list[mem.i]);
+    mem.i++;
+    if (mem.i < mem.list.length) setTimeout(memAyah, 700);
+    else setTimeout(memFinish, 700);
+  }
+}
+$('memInput').addEventListener('keydown', (e) => {
+  e.stopPropagation();
+  if (e.key === 'Enter') { e.preventDefault(); memTryWord(true); }
+});
+$('memInput').addEventListener('input', () => {
+  const v = $('memInput').value;
+  if (/\s$/.test(v)) memTryWord(false);
+});
+function memTryWord(enter){
+  const inp = $('memInput');
+  const word = inp.value.trim();
+  if (!word) return;
+  if (normT(word) === normT(mem.words[mem.w])) {
+    inp.value = '';
+    inp.classList.remove('err');
+    memNextWord(true);
+  } else {
+    mem.err++;
+    mem.ayahErr = true;
+    inp.classList.add('err');
+    if (enter) inp.select();
+    memRenderHead();
+  }
+}
+$('memSkip').onclick = () => { $('memInput').value = ''; $('memInput').classList.remove('err'); memNextWord(false); };
+$('memQuit').onclick = () => memFinish();
+function memFinish(){
+  if (mem.ayahErr && mem.w < mem.words.length) mem.weak.push(mem.list[mem.i]);
+  $('memTest').style.display = 'none';
+  $('memDone').style.display = 'block';
+  const total = mem.ok + mem.skip;
+  let res = '<div>كلمات صحيحة: <b>' + arNum(mem.ok) + '</b> من ' + arNum(total + (mem.words ? mem.words.length - mem.w : 0)) + '</div>' +
+    '<div>محاولات غلط: <b>' + arNum(mem.err) + '</b> • كلمات متخطاة: <b>' + arNum(mem.skip) + '</b></div>';
+  $('memResult').innerHTML = res;
+  if (mem.weak.length) {
+    $('memWeak').innerHTML = 'الآيات اللي محتاجة مراجعة: <b>' + mem.weak.map(a => 'آية ' + arNum(a)).join('، ') + '</b> — راجعها في المصحف وجرب تاني.';
+    $('memRetryWeak').style.display = '';
+  } else {
+    $('memWeak').innerHTML = 'ممتاز! مفيش أخطاء — الحفظ تمام.';
+    $('memRetryWeak').style.display = 'none';
+  }
+}
+$('memRetryWeak').onclick = () => {
+  const weak = mem.weak.slice();
+  memStartTest(mem.s, 0, 0);
+  mem.list = weak;
+  memAyah();
+};
+$('memNew').onclick = () => {
+  $('memDone').style.display = 'none';
+  $('memSetup').style.display = 'block';
+};
 
 // ===== البداية =====
 const fromHash = readHash();
