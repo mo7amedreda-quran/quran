@@ -219,7 +219,6 @@ footer a{color:var(--accent-ink)}
 </div>
 
 <footer>
-  التلاوات من <a href="https://mp3quran.net" target="_blank" rel="noopener">mp3quran.net</a> — الاستماع والتحميل مجاني<br>
   تطبيق أندرويد: <a href="quran.apk" download>تحميل ملف التثبيت (APK)</a> — النسخة الرسمية من نفس الموقع<br>
   نسأل الله أن يتقبلها صدقة جارية عنا وعنكم وعن جميع أموات المسلمين
 </footer>
@@ -562,6 +561,13 @@ document.addEventListener('keydown', (e) => {
 // ===== PWA =====
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('sw.js').catch(()=>{});
+  // أول ما نسخة جديدة من الموقع تاخد التحكم، حدّث الصفحة تلقائيًا
+  let swRefreshed = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (swRefreshed) return;
+    swRefreshed = true;
+    location.reload();
+  });
 }
 
 // ===== بانر تثبيت التطبيق =====
