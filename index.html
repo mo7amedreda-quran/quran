@@ -42,6 +42,11 @@ body{font-family:'Cairo',system-ui,sans-serif; background:var(--bg); color:var(-
 .reciter.active .rstyle{color:var(--accent-ink)}
 .showmore{width:100%; margin-top:8px; background:none; border:1px dashed var(--line); color:var(--muted); border-radius:8px; padding:10px; font-family:inherit; font-size:13px; font-weight:600; cursor:pointer}
 .showmore:hover{border-color:var(--accent); color:var(--accent-ink)}
+.ibanner{display:none; max-width:860px; margin:14px auto 0; padding:10px 14px; border:1px solid var(--line); border-radius:10px; background:var(--card); align-items:center; gap:10px}
+.ibanner.show{display:flex; flex-wrap:wrap}
+.ibanner .ibtext{flex:1; font-size:13px; line-height:1.8}
+.ibanner .ibclose{background:none; border:1px solid var(--line); color:var(--muted); border-radius:8px; min-width:30px; height:30px; font-size:13px; cursor:pointer; font-family:inherit}
+.ibanner .ibclose:hover{border-color:var(--accent); color:var(--accent-ink)}
 .search{width:100%; padding:10px 14px; font-size:14px; font-family:inherit; color:var(--ink); border:1px solid var(--line); border-radius:8px; background:var(--card)}
 .search:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 2px color-mix(in srgb, var(--accent) 20%, transparent)}
 .search::placeholder{color:var(--muted)}
@@ -102,6 +107,13 @@ footer a{color:var(--accent-ink)}
   </div>
 </header>
 
+<div class="ibanner" id="installBanner">
+  <div class="ibtext" id="ibText"></div>
+  <button class="btn btn-play" id="ibInstall" type="button">تثبيت التطبيق</button>
+  <a class="btn btn-dl" id="ibApk" href="quran.apk" download style="display:none">تحميل APK</a>
+  <button class="ibclose" id="ibClose" type="button" title="إخفاء">✕</button>
+</div>
+
 <main class="wrap">
   <p class="hadith">«إِذَا مَاتَ ابْنُ آدَمَ انْقَطَعَ عَمَلُهُ إِلَّا مِنْ ثَلَاثٍ: صَدَقَةٌ جَارِيَةٌ، أَوْ عِلْمٌ يُنْتَفَعُ بِهِ، أَوْ وَلَدٌ صَالِحٌ يَدْعُو لَهُ»</p>
 
@@ -138,6 +150,7 @@ footer a{color:var(--accent-ink)}
 
 <footer>
   التلاوات من <a href="https://mp3quran.net" target="_blank" rel="noopener">mp3quran.net</a> — الاستماع والتحميل مجاني<br>
+  تطبيق أندرويد: <a href="quran.apk" download>تحميل ملف التثبيت (APK)</a> — النسخة الرسمية من نفس الموقع<br>
   نسأل الله أن يتقبلها صدقة جارية عنا وعنكم وعن جميع أموات المسلمين
 </footer>
 
@@ -479,6 +492,43 @@ document.addEventListener('keydown', (e) => {
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
+
+// ===== بانر تثبيت التطبيق =====
+(function(){
+  const banner = $('installBanner'), ibText = $('ibText'), ibInstall = $('ibInstall'), ibClose = $('ibClose');
+  let deferredPrompt = null;
+  const dismissed = localStorage.getItem('ib-dismiss') === '1';
+  const installed = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  if (dismissed || installed) return;
+  const ua = navigator.userAgent || '';
+  const isIOS = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function show(text, withBtn){
+    ibText.textContent = text;
+    ibInstall.style.display = withBtn ? '' : 'none';
+    $('ibApk').style.display = withBtn ? '' : 'none';
+    banner.classList.add('show');
+  }
+  if (isIOS) {
+    show('لتثبيت التطبيق على الموبايل: اضغط زر المشاركة في المتصفح ثم اختر «إضافة إلى الشاشة الرئيسية»', false);
+  }
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    show('ثبّت تطبيق القرآن الكريم على موبايلك واستمع في أي وقت بدون فتح المتصفح', true);
+  });
+  ibInstall.onclick = async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    try { await deferredPrompt.userChoice; } catch(e) {}
+    deferredPrompt = null;
+    banner.classList.remove('show');
+  };
+  ibClose.onclick = () => {
+    localStorage.setItem('ib-dismiss', '1');
+    banner.classList.remove('show');
+  };
+  window.addEventListener('appinstalled', () => banner.classList.remove('show'));
+})();
 
 // ===== البداية =====
 const fromHash = readHash();
