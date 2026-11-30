@@ -142,6 +142,8 @@ footer a{color:var(--accent-ink)}
 .multibar{display:none; align-items:center; gap:8px; flex-wrap:wrap; border:1px solid var(--line); border-radius:8px; background:var(--card); padding:8px 12px; margin-top:8px}
 .multibar.on{display:flex}
 .multibar .mcount{flex:1; font-size:13px; font-weight:700}
+.multibar .zipprog{display:none; flex:1 1 100%; height:6px; background:var(--soft); border:1px solid var(--line); border-radius:4px; overflow:hidden}
+.multibar .zipprog i{display:block; height:100%; width:0; background:var(--accent); transition:width .3s}
 .mchk{width:16px; height:16px; accent-color:var(--accent)}
 .prow{display:flex; align-items:center; gap:10px; border:1px solid var(--line); border-radius:8px; background:var(--card); padding:10px 14px; margin-top:8px; font-size:15px}
 .prow .pname{flex:1; font-weight:700}
@@ -205,8 +207,10 @@ footer a{color:var(--accent-ink)}
   <div class="multibar" id="multiBar">
     <span class="mcount" id="multiCount">محدد: ٠</span>
     <button class="chip" id="selAll" type="button">تحديد الكل</button>
-    <button class="chip" id="selDl" type="button">تحميل المحدد</button>
+    <button class="chip" id="selDl" type="button">تحميل المحدد (ملفات منفصلة)</button>
+    <button class="chip" id="selZip" type="button">تحميل المحدد كملف ZIP واحد</button>
     <button class="chip" id="selKhatma" type="button">ختمة كاملة</button>
+    <div class="zipprog" id="zipProg"><i id="zipFill"></i></div>
     <button class="chip" id="selCancel" type="button">إلغاء</button>
   </div>
   <div id="surah-list"></div>
@@ -1324,6 +1328,101 @@ function selKhatmaStart(){
   queueNativeDownloads(list, $('selKhatma'), 'إيقاف الختمة', selKhatmaStart);
 }
 $('selKhatma').onclick = selKhatmaStart;
+
+// ===== ZIP واحد للمحدد (بيتجهّز الأول وبعدين بينزل) =====
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8){ let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function makeZip(files){
+  const enc = new TextEncoder();
+  const parts = [], central = [];
+  let off = 0;
+  const d = new Date();
+  const dosTime = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+  const dosDate = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  const u16 = v => [(v & 255), ((v >> 8) & 255)];
+  const u32 = v => [(v & 255), ((v >> 8) & 255), ((v >> 16) & 255), ((v >>> 24) & 255)];
+  const push = u8 => { parts.push(u8); off += u8.length; };
+  for (const f of files) {
+    const nb = enc.encode(f.name);
+    const crc = crc32(f.data), size = f.data.length;
+    const localOff = off;
+    push(new Uint8Array([...u32(0x04034b50), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(dosTime), ...u16(dosDate), ...u32(crc), ...u32(size), ...u32(size), ...u16(nb.length), ...u16(0)]));
+    push(nb); push(f.data);
+    central.push([...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(dosTime), ...u16(dosDate), ...u32(crc), ...u32(size), ...u32(size), ...u16(nb.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(0), ...u32(localOff)], nb);
+  }
+  const cdStart = off;
+  for (const [hdr, nb] of central) { push(new Uint8Array(hdr)); push(nb); }
+  const cdSize = off - cdStart;
+  push(new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(cdSize), ...u32(cdStart), ...u16(0)]));
+  return new Blob(parts, { type: 'application/zip' });
+}
+
+const fmtMB = (b) => arNum((b / 1048576).toFixed(1)).replace('.', '٫') + ' م.ب.';
+
+async function zipFlow(list){
+  khatmaCancel = false;
+  downloading = true;
+  const btn = $('selZip');
+  const old = btn.textContent;
+  btn.textContent = 'إيقاف';
+  btn.onclick = () => { khatmaCancel = true; };
+  const prog = $('zipProg'), fill = $('zipFill');
+  prog.style.display = 'block';
+  fill.style.width = '0%';
+  const files = [];
+  let bytes = 0;
+  try {
+    for (let i = 0; i < list.length && !khatmaCancel; i++) {
+      const n = list[i], name = fileName(n);
+      pstatus.textContent = 'جارٍ تجهيز الـ ZIP (' + arNum(i + 1) + '/' + arNum(list.length) + '): ' + name;
+      const resp = await fetch(surahUrl(state.r, n));
+      if (!resp.ok) throw new Error('http ' + resp.status);
+      const buf = new Uint8Array(await resp.arrayBuffer());
+      bytes += buf.length;
+      files.push({ name, data: buf });
+      fill.style.width = Math.round((i + 1) / list.length * 100) + '%';
+      pstatus.textContent = 'جارٍ تجهيز الـ ZIP (' + arNum(i + 1) + '/' + arNum(list.length) + '): ' + name + ' — ' + fmtMB(bytes);
+    }
+    if (khatmaCancel) {
+      pstatus.textContent = 'اتلغى تجهيز الـ ZIP بعد ' + arNum(files.length) + ' سورة';
+    } else {
+      pstatus.textContent = 'جارٍ ضغط الملفات (' + fmtMB(bytes) + ')…';
+      await new Promise(r => setTimeout(r, 80));
+      const blob = makeZip(files);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'quran-' + RECITERS[state.r].id + '.zip';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      pstatus.textContent = 'تم تحميل ' + arNum(files.length) + ' سورة في ملف ZIP واحد (' + fmtMB(blob.size) + ') — تابعه في تنزيلات المتصفح';
+      setMultiMode(false);
+    }
+  } catch(e) {
+    pstatus.textContent = 'التحميل وقف عند سورة ' + fileName(list[files.length]) + ' — جرب تاني';
+  }
+  prog.style.display = 'none';
+  fill.style.width = '0%';
+  downloading = false;
+  btn.textContent = old;
+  btn.onclick = selZipStart;
+}
+
+let zipWarnUntil = 0;
+function selZipStart(){
+  if (!multiSel.size) { pstatus.textContent = 'حدد سورة واحدة على الأقل الأول'; return; }
+  if (downloading) { pstatus.textContent = 'في تحميل شغال بالفعل، استنى يخلص'; return; }
+  const list = [...multiSel].sort((a, b) => a - b);
+  if (list.length > 30 && Date.now() > zipWarnUntil) {
+    zipWarnUntil = Date.now() + 9000;
+    pstatus.textContent = list.length === 114
+      ? 'تنبيه: الختمة كاملة في ZIP واحد حجمها ممكن يعدّي ١ جيجا ومحتاجة وقت ومساحة كبيرة — «ملفات منفصلة» أسرع وأخف. لو متأكد، اضغط «ZIP واحد» تاني دلوقتي'
+      : 'تنبيه: ' + arNum(list.length) + ' سورة في ملف واحد حجمهم كبير وهياخد وقت — لو متأكد، اضغط «ZIP واحد» تاني دلوقتي';
+    return;
+  }
+  zipWarnUntil = 0;
+  zipFlow(list);
+}
+$('selZip').onclick = selZipStart;
 
 // ===== مواقيت الصلاة والورد =====
 const PRAYERS = [['Fajr','الفجر'],['Sunrise','الشروق'],['Dhuhr','الظهر'],['Asr','العصر'],['Maghrib','المغرب'],['Isha','العشاء']];
