@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.mo7amedreda.quran",
+      "sha256_cert_fingerprints": [
+        "28:5B:7E:26:A9:E9:DD:15:42:C1:56:BE:CF:6C:44:98:B0:52:8D:C9:3D:A8:32:51:61:CD:E8:89:72:7E:93:97"
+      ]
+    }
+  }
+]
