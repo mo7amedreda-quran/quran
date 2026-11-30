@@ -5,119 +5,139 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>القرآن الكريم كاملًا | استمع وحمّل</title>
 <meta name="description" content="القرآن الكريم كاملًا بأصوات 18 من أشهر القراء. اختر القارئ والسورة، استمع مباشرة أو حمّل الملف الصوتي مجانًا.">
-<meta name="theme-color" content="#0d3b2e">
+<meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --green:#0d3b2e; --green-2:#155c46; --gold:#c9a227; --gold-2:#e6c65c;
-  --ink:#20242a; --muted:#6b7280; --line:#e7e2d8; --bg:#f7f4ee; --card:#ffffff;
-  --active-bg:#eaf4f0;
+  --accent:#0f766e; --accent-ink:#0f766e; --accent-btn:#0f766e;
+  --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb; --bg:#ffffff; --card:#ffffff; --soft:#f9fafb;
 }
 body.dark{
-  --ink:#e8e6e3; --muted:#9aa0a6; --line:#33393f; --bg:#121417; --card:#1c1f24;
-  --active-bg:#1e3a31;
+  --accent:#2dd4bf; --accent-ink:#2dd4bf; --accent-btn:#134e4a;
+  --ink:#e5e7eb; --muted:#9ca3af; --line:#374151; --bg:#111827; --card:#1f2937; --soft:#1f2937;
 }
 *{box-sizing:border-box; margin:0; padding:0}
-body{font-family:'Cairo',sans-serif; background:var(--bg); color:var(--ink); padding-bottom:160px; transition:background .2s, color .2s}
-.hero{position:relative; background:linear-gradient(160deg,var(--green) 0%,var(--green-2) 100%); color:#fff; padding:44px 20px 30px; text-align:center; border-bottom:4px solid var(--gold)}
-.hero h1{font-family:'Amiri',serif; font-size:32px; margin-bottom:10px}
-.hero .hadith{font-family:'Amiri',serif; font-size:15px; color:var(--gold-2); max-width:640px; margin:0 auto 8px; line-height:1.9}
-.hero .sub{font-size:14px; color:#d7e5de}
-.hero-tools{position:absolute; top:12px; inset-inline-start:12px; display:flex; gap:6px}
-.htool{background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.35); color:#fff; border-radius:10px; padding:6px 11px; font-family:'Cairo',sans-serif; font-size:13px; font-weight:700; cursor:pointer}
-.wrap{max-width:820px; margin:0 auto; padding:20px 14px}
-.section-label{font-weight:700; font-size:17px; margin:22px 4px 12px; display:flex; align-items:center; gap:8px}
-.section-label::after{content:""; flex:1; height:1px; background:var(--line)}
-.reciters{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px}
-.reciter{border:1.5px solid var(--line); background:var(--card); color:var(--ink); border-radius:12px; padding:10px 12px; cursor:pointer; text-align:right; font-family:'Cairo',sans-serif; transition:border-color .15s, background .15s}
+body{font-family:'Cairo',system-ui,sans-serif; background:var(--bg); color:var(--ink); padding-bottom:170px}
+.topbar{border-bottom:1px solid var(--line); background:var(--bg); padding:16px 0}
+.topbar-inner{max-width:860px; margin:0 auto; padding:0 16px; display:flex; align-items:center; gap:12px}
+.site-title{font-size:20px; font-weight:700}
+.site-sub{font-size:12px; color:var(--muted); margin-top:2px}
+.top-actions{margin-inline-start:auto; display:flex; gap:6px}
+.tbtn{background:none; border:1px solid var(--line); color:var(--ink); border-radius:8px; padding:6px 10px; font-family:inherit; font-size:13px; font-weight:600; cursor:pointer}
+.tbtn:hover{border-color:var(--accent)}
+.wrap{max-width:860px; margin:0 auto; padding:0 16px}
+.hadith{color:var(--muted); font-size:13px; line-height:2; padding:18px 2px 4px; text-align:center}
+.section-label{font-weight:700; font-size:16px; margin:20px 2px 10px}
+.reciters{display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:8px}
+.reciter{border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:8px; padding:10px 12px; cursor:pointer; text-align:right; font-family:inherit; transition:border-color .15s, background .15s}
 .reciter .rname{font-weight:700; font-size:14px}
 .reciter .rstyle{font-size:12px; color:var(--muted)}
-.reciter.active{border-color:var(--green-2); background:var(--active-bg)}
-.reciter.active .rstyle{color:var(--green-2)}
-.search{width:100%; padding:12px 16px; font-size:15px; font-family:'Cairo',sans-serif; color:var(--ink); border:1.5px solid var(--line); border-radius:12px; background:var(--card)}
-.search:focus{outline:none; border-color:var(--green-2)}
+.reciter:hover{border-color:var(--accent)}
+.reciter.active{border-color:var(--accent); background:var(--soft); box-shadow:inset 0 0 0 1px var(--accent)}
+.reciter.active .rstyle{color:var(--accent-ink)}
+.showmore{width:100%; margin-top:8px; background:none; border:1px dashed var(--line); color:var(--muted); border-radius:8px; padding:10px; font-family:inherit; font-size:13px; font-weight:600; cursor:pointer}
+.showmore:hover{border-color:var(--accent); color:var(--accent-ink)}
+.search{width:100%; padding:10px 14px; font-size:14px; font-family:inherit; color:var(--ink); border:1px solid var(--line); border-radius:8px; background:var(--card)}
+.search:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 2px color-mix(in srgb, var(--accent) 20%, transparent)}
+.search::placeholder{color:var(--muted)}
 .toolbar{display:flex; gap:8px; align-items:center}
 .toolbar .search{flex:1}
-.chip{border:1.5px solid var(--line); background:var(--card); color:var(--muted); border-radius:12px; padding:10px 14px; font-family:'Cairo',sans-serif; font-size:14px; font-weight:700; cursor:pointer; white-space:nowrap}
-.chip.on{border-color:var(--gold); color:var(--gold); background:var(--active-bg)}
-.surah{display:flex; align-items:center; gap:10px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-top:8px}
-.surah.playing{border-color:var(--green-2); background:var(--active-bg)}
-.fav{background:none; border:none; font-size:19px; cursor:pointer; color:var(--line); padding:2px}
-.fav.on{color:var(--gold)}
-.snum{min-width:38px; height:38px; border-radius:50%; border:1.5px solid var(--gold); color:var(--green); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; font-family:'Amiri',serif; flex-shrink:0}
-body.dark .snum{color:var(--gold-2)}
+.chip{border:1px solid var(--line); background:var(--card); color:var(--muted); border-radius:8px; padding:9px 13px; font-family:inherit; font-size:13px; font-weight:700; cursor:pointer; white-space:nowrap}
+.chip.on{border-color:var(--accent); color:var(--accent-ink); background:var(--soft)}
+.surah{display:flex; align-items:center; gap:12px; border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin-top:8px; background:var(--card)}
+.surah.playing{border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent)}
+.fav{background:none; border:none; font-size:17px; cursor:pointer; color:#d1d5db; padding:2px; line-height:1}
+.fav.on{color:#eab308}
+.snum{min-width:26px; color:var(--muted); font-weight:700; font-size:14px; text-align:center}
 .sinfo{flex:1; min-width:0}
-.sname{font-family:'Amiri',serif; font-size:19px; font-weight:700}
-.smeta{font-size:12px; color:var(--muted)}
-.btn{border:none; border-radius:10px; padding:8px 13px; font-family:'Cairo',sans-serif; font-size:13px; font-weight:700; cursor:pointer; text-decoration:none; display:inline-block; white-space:nowrap}
-.btn-play{background:var(--green-2); color:#fff}
-.btn-play.stop{background:#a33}
-.btn-dl{background:transparent; color:var(--green-2); border:1.5px solid var(--green-2)}
+.sname{font-size:15px; font-weight:700}
+.smeta{font-size:12px; color:var(--muted); margin-top:1px}
+.btn{border:none; border-radius:8px; padding:8px 14px; font-family:inherit; font-size:13px; font-weight:700; cursor:pointer; text-decoration:none; display:inline-block; white-space:nowrap}
+.btn-play{background:var(--accent-btn); color:#fff}
+body.dark .btn-play{color:#e5e7eb}
+.btn-play.stop{background:#b91c1c; color:#fff}
+.btn-dl{background:transparent; color:var(--accent-ink); border:1px solid var(--accent)}
 .btn-dl:disabled{opacity:.5; cursor:default}
 .empty{text-align:center; color:var(--muted); padding:30px; font-size:14px}
-.player{position:fixed; bottom:0; right:0; left:0; background:var(--green); color:#fff; padding:10px 14px; box-shadow:0 -4px 16px rgba(0,0,0,.25); display:none; z-index:10}
+.player{position:fixed; bottom:0; right:0; left:0; background:var(--bg); color:var(--ink); border-top:1px solid var(--line); padding:10px 14px; box-shadow:0 -2px 10px rgba(0,0,0,.08); display:none; z-index:10}
+body.dark .player{box-shadow:0 -2px 10px rgba(0,0,0,.4)}
 .player.on{display:block}
-.player .pinfo{font-size:13px; font-weight:700; margin-bottom:6px}
-.player .pstatus{font-size:12px; color:var(--gold-2); min-height:16px; margin-bottom:4px}
-.player audio{width:100%; height:38px; display:block}
+.player-inner{max-width:860px; margin:0 auto}
+.player .pinfo{font-size:13px; font-weight:700; margin-bottom:4px}
+.player .pstatus{font-size:12px; color:var(--muted); min-height:16px; margin-bottom:4px}
+.player audio{width:100%; height:36px; display:block}
 .pcontrols{display:flex; gap:6px; margin-top:8px; flex-wrap:wrap}
-.pbtn{background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.35); color:#fff; border-radius:8px; padding:5px 11px; font-family:'Cairo',sans-serif; font-size:12px; font-weight:700; cursor:pointer}
-.pbtn.on{background:var(--gold); border-color:var(--gold); color:var(--green)}
+.pbtn{background:var(--card); border:1px solid var(--line); color:var(--ink); border-radius:8px; padding:5px 11px; font-family:inherit; font-size:12px; font-weight:700; cursor:pointer}
+.pbtn.on{background:var(--accent-btn); border-color:var(--accent-btn); color:#fff}
+body.dark .pbtn.on{color:#e5e7eb}
 footer{text-align:center; color:var(--muted); font-size:12px; padding:26px 16px 8px; line-height:2}
-footer a{color:var(--green-2)}
-.kbd-hint{font-size:11px; color:var(--muted); margin-top:6px}
+footer a{color:var(--accent-ink)}
+.kbd-hint{font-size:11px; color:var(--muted); margin:18px 2px 0}
+@media (max-width:480px){
+  .btn{padding:7px 10px; font-size:12px}
+  .sname{font-size:14px; white-space:nowrap}
+  .surah{gap:8px; padding:9px 10px}
+}
 @media (hover:none){ .kbd-hint{display:none} }
 </style>
 </head>
 <body>
 
-<header class="hero">
-  <div class="hero-tools">
-    <button class="htool" id="darkToggle" type="button">🌙 ليلي</button>
-    <button class="htool" id="fontDown" type="button" title="تصغير الخط">ع−</button>
-    <button class="htool" id="fontUp" type="button" title="تكبير الخط">ع+</button>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div>
+      <div class="site-title">القرآن الكريم</div>
+      <div class="site-sub">استماع وتحميل — ١١٤ سورة بأصوات ١٨ قارئًا</div>
+    </div>
+    <div class="top-actions">
+      <button class="tbtn" id="fontDown" type="button" title="تصغير الخط">ع−</button>
+      <button class="tbtn" id="fontUp" type="button" title="تكبير الخط">ع+</button>
+      <button class="tbtn" id="darkToggle" type="button">ليلي</button>
+    </div>
   </div>
-  <h1>القرآن الكريم كاملًا</h1>
-  <p class="hadith">«إِذَا مَاتَ ابْنُ آدَمَ انْقَطَعَ عَمَلُهُ إِلَّا مِنْ ثَلَاثٍ: صَدَقَةٌ جَارِيَةٌ، أَوْ عِلْمٌ يُنْتَفَعُ بِهِ، أَوْ وَلَدٌ صَالِحٌ يَدْعُو لَهُ»</p>
-  <p class="sub">اختر القارئ والسورة، استمع مباشرة أو حمّل الملف الصوتي — ١١٤ سورة بأصوات ١٨ قارئًا</p>
 </header>
 
 <main class="wrap">
-  <h2 class="section-label">اختر القارئ</h2>
-  <input class="search" id="reciterSearch" type="search" placeholder="ابحث عن قارئ…" style="margin-bottom:10px">
+  <p class="hadith">«إِذَا مَاتَ ابْنُ آدَمَ انْقَطَعَ عَمَلُهُ إِلَّا مِنْ ثَلَاثٍ: صَدَقَةٌ جَارِيَةٌ، أَوْ عِلْمٌ يُنْتَفَعُ بِهِ، أَوْ وَلَدٌ صَالِحٌ يَدْعُو لَهُ»</p>
+
+  <h2 class="section-label">القارئ</h2>
+  <input class="search" id="reciterSearch" type="search" placeholder="ابحث عن قارئ…" style="margin-bottom:8px">
   <div class="reciters" id="reciters"></div>
+  <button class="showmore" id="moreReciters" type="button"></button>
 
   <h2 class="section-label">السور</h2>
   <div class="toolbar">
     <input class="search" id="search" type="search" placeholder="ابحث بالعربي أو بالإنجليزي…">
-    <button class="chip" id="favFilter" type="button">★ المفضلة</button>
+    <button class="chip" id="favFilter" type="button">المفضلة ★</button>
   </div>
   <div id="surah-list"></div>
-  <div class="empty" id="empty" style="display:none">لا توجد سورة هنا</div>
+  <div class="empty" id="empty" style="display:none">لا توجد نتائج</div>
 
   <p class="kbd-hint">اختصارات الكيبورد: مسافة = تشغيل/إيقاف • N التالية • P السابقة • +/− السرعة • R تكرار • D ليلي • / بحث</p>
 </main>
 
 <div class="player" id="player">
-  <div class="pinfo"><span id="ptitle"></span></div>
-  <div class="pstatus" id="pstatus"></div>
-  <audio id="audio" controls preload="none" dir="ltr"></audio>
-  <div class="pcontrols">
-    <button class="pbtn" id="speedBtn" type="button">1×</button>
-    <button class="pbtn" id="repeatBtn" type="button">🔁 تكرار</button>
-    <button class="pbtn" id="sleepBtn" type="button">😴 مؤقت</button>
-    <button class="pbtn" id="shareBtn" type="button">🔗 مشاركة</button>
-    <button class="pbtn" id="pdlBtn" type="button">⬇ تحميل</button>
+  <div class="player-inner">
+    <div class="pinfo"><span id="ptitle"></span></div>
+    <div class="pstatus" id="pstatus"></div>
+    <audio id="audio" controls preload="none" dir="ltr"></audio>
+    <div class="pcontrols">
+      <button class="pbtn" id="speedBtn" type="button">السرعة 1×</button>
+      <button class="pbtn" id="repeatBtn" type="button">تكرار السورة</button>
+      <button class="pbtn" id="sleepBtn" type="button">مؤقت النوم</button>
+      <button class="pbtn" id="shareBtn" type="button">نسخ رابط المشاركة</button>
+      <button class="pbtn" id="pdlBtn" type="button">تحميل السورة</button>
+    </div>
   </div>
 </div>
 
 <footer>
-  التلاوات من موقع <a href="https://mp3quran.net" target="_blank" rel="noopener">mp3quran.net</a> — الاستماع والتحميل مجاني<br>
+  التلاوات من <a href="https://mp3quran.net" target="_blank" rel="noopener">mp3quran.net</a> — الاستماع والتحميل مجاني<br>
   نسأل الله أن يتقبلها صدقة جارية عنا وعنكم وعن جميع أموات المسلمين
 </footer>
 
@@ -129,6 +149,7 @@ const $ = (id) => document.getElementById(id);
 const audio = $('audio'), player = $('player'), ptitle = $('ptitle'), pstatus = $('pstatus');
 const SPEEDS = [1, 1.25, 1.5, 1.75, 2, 0.75];
 const SLEEP_STEPS = [0, 10, 15, 30, 45, 60, -1]; // -1 = نهاية السورة
+const FIRST_READERS = 10;
 
 let state = { r: 0, s: null, t: 0, speed: 1, repeat: false, dark: false, zoom: 1 };
 let favs = [];
@@ -140,7 +161,7 @@ if (typeof state.zoom !== 'number' || state.zoom < 0.8 || state.zoom > 1.4) stat
 
 let playingSurah = state.s || null;
 let showFavsOnly = false, retryCount = 0, saveTimer = 0, downloading = false;
-let reciterQuery = '';
+let reciterQuery = '', expandReciters = false;
 let sleepStep = 0, sleepEnd = 0, sleepTicker = null;
 
 const pad = (n) => String(n).padStart(3, '0');
@@ -165,24 +186,25 @@ function readHash(){
 function setDark(on){
   state.dark = on;
   document.body.classList.toggle('dark', on);
-  $('darkToggle').textContent = on ? '☀️ نهاري' : '🌙 ليلي';
+  $('darkToggle').textContent = on ? 'نهاري' : 'ليلي';
+  document.querySelector('meta[name=theme-color]').setAttribute('content', on ? '#111827' : '#ffffff');
 }
 function setZoom(z){
   state.zoom = Math.min(1.4, Math.max(0.8, Math.round(z * 20) / 20));
   document.documentElement.style.zoom = state.zoom;
 }
 
-// ===== المؤقت (سليب تايمر) =====
+// ===== مؤقت النوم =====
 function renderSleep(){
   const v = SLEEP_STEPS[sleepStep];
   $('sleepBtn').classList.toggle('on', v !== 0);
-  $('sleepBtn').textContent = v === 0 ? '😴 مؤقت' : v === -1 ? '😴 نهاية السورة' : '😴 ' + arNum(v) + ' د';
+  $('sleepBtn').textContent = v === 0 ? 'مؤقت النوم' : v === -1 ? 'المؤقت: نهاية السورة' : 'المؤقت: ' + arNum(v) + ' دقيقة';
 }
 function clearSleepTicker(){ if (sleepTicker) { clearInterval(sleepTicker); sleepTicker = null; } }
 function sleepDone(){
   sleepStep = 0; clearSleepTicker(); renderSleep();
   audio.pause();
-  pstatus.textContent = 'انتهى المؤقت، تصبح على خير 🌙';
+  pstatus.textContent = 'انتهى المؤقت';
 }
 function applySleep(){
   clearSleepTicker();
@@ -199,21 +221,34 @@ function applySleep(){
 }
 $('sleepBtn').onclick = () => { sleepStep = (sleepStep + 1) % SLEEP_STEPS.length; applySleep(); };
 
-// ===== القراء =====
+// ===== القراء (أول ١٠ + عرض المزيد + بحث) =====
 function renderReciters(){
   const q = norm(reciterQuery.trim());
-  $('reciters').innerHTML = RECITERS.map((r,i) => {
+  let matched = 0, rendered = 0;
+  const html = RECITERS.map((r,i) => {
     if (q && !norm(r.name).includes(q)) return '';
+    matched++;
+    if (!q && !expandReciters && rendered >= FIRST_READERS) return '';
+    rendered++;
     return `<button class="reciter ${i===state.r?'active':''}" data-i="${i}">
       <div class="rname">${r.name}</div>
       <div class="rstyle">${r.style || 'مرتل'}</div>
     </button>`;
-  }).join('') || '<div class="empty">لا يوجد قارئ بهذا الاسم</div>';
+  }).join('');
+  $('reciters').innerHTML = rendered ? html : '<div class="empty">لا يوجد قارئ بهذا الاسم</div>';
+  const more = $('moreReciters');
+  if (!q && RECITERS.length > FIRST_READERS) {
+    more.style.display = 'block';
+    more.textContent = expandReciters ? 'عرض أقل' : 'عرض باقي القراء (' + arNum(RECITERS.length - FIRST_READERS) + ')';
+  } else {
+    more.style.display = 'none';
+  }
   document.querySelectorAll('.reciter').forEach(b => b.onclick = () => {
     state.r = +b.dataset.i; save(); renderReciters(); renderSurahs();
     if (playingSurah !== null) play(playingSurah);
   });
 }
+$('moreReciters').onclick = () => { expandReciters = !expandReciters; renderReciters(); };
 $('reciterSearch').addEventListener('input', (e) => { reciterQuery = e.target.value; renderReciters(); });
 
 // ===== السور =====
@@ -327,7 +362,7 @@ audio.addEventListener('ended', () => {
 });
 
 // ===== السرعة =====
-function renderSpeed(){ $('speedBtn').textContent = String(state.speed).replace('.', '٫') + '×'; }
+function renderSpeed(){ $('speedBtn').textContent = 'السرعة ' + String(state.speed).replace('.', '٫') + '×'; }
 function cycleSpeed(dir){
   let i = SPEEDS.indexOf(state.speed) + dir;
   i = (i + SPEEDS.length) % SPEEDS.length;
@@ -347,23 +382,39 @@ renderRepeat();
 $('shareBtn').onclick = async () => {
   if (playingSurah === null) return;
   const link = shareHash(state.r, playingSurah);
-  try { await navigator.clipboard.writeText(link); pstatus.textContent = 'اللينك اتنسخ ✓'; }
+  try { await navigator.clipboard.writeText(link); pstatus.textContent = 'الرابط اتنسخ'; }
   catch(e) {
     const ta = document.createElement('textarea');
     ta.value = link; document.body.appendChild(ta); ta.select();
-    try { document.execCommand('copy'); pstatus.textContent = 'اللينك اتنسخ ✓'; }
+    try { document.execCommand('copy'); pstatus.textContent = 'الرابط اتنسخ'; }
     catch(e2) { pstatus.textContent = link; }
     ta.remove();
   }
 };
 
 // ===== التحميل =====
-async function downloadSurah(n, btn){
+// الطريقة الأساسية: تحميل متصفح حقيقي فوري عن طريق الـ service worker (يظهر في التنزيلات فورًا).
+// لو الـ SW لسه مش شغال (أول زيارة قبل ما يتفعل) نرجع لطريقة الجلب مع نسبة تقدم.
+function swDownloadUrl(n){
+  return 'dl?u=' + encodeURIComponent(surahUrl(state.r, n)) + '&n=' + encodeURIComponent(fileName(n));
+}
+function downloadSurah(n, btn){
+  if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+    const a = document.createElement('a');
+    a.href = swDownloadUrl(n);
+    document.body.appendChild(a); a.click(); a.remove();
+    pstatus.textContent = 'بدأ التحميل: ' + fileName(n) + ' — تابعه في تنزيلات المتصفح';
+    return;
+  }
+  blobDownload(n, btn);
+}
+async function blobDownload(n, btn){
   if (downloading) { pstatus.textContent = 'في تحميل شغال بالفعل، استنى يخلص'; return; }
   const url = surahUrl(state.r, n), name = fileName(n);
   const old = btn ? btn.textContent : '';
   downloading = true;
   if (btn) { btn.disabled = true; btn.textContent = '٠٪'; }
+  pstatus.textContent = 'جارٍ تحميل ' + name + '…';
   try {
     const resp = await fetch(url);
     if (!resp.ok) throw new Error('http ' + resp.status);
@@ -374,7 +425,9 @@ async function downloadSurah(n, btn){
       const { done, value } = await reader.read();
       if (done) break;
       chunks.push(value); got += value.length;
-      if (total && btn) btn.textContent = arNum(Math.round(got/total*100)) + '٪';
+      const pct = total ? arNum(Math.round(got/total*100)) + '٪' : arNum(Math.round(got/1048576)) + ' م.ب.';
+      if (btn) btn.textContent = pct;
+      pstatus.textContent = 'جارٍ تحميل ' + name + ' — ' + pct;
     }
     const blob = new Blob(chunks, { type: 'audio/mpeg' });
     const a = document.createElement('a');
@@ -382,7 +435,7 @@ async function downloadSurah(n, btn){
     a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-    pstatus.textContent = 'نزل الملف: ' + name;
+    pstatus.textContent = 'اكتمل التحميل: ' + name;
   } catch(e) {
     window.open(url, '_blank', 'noopener');
     pstatus.textContent = 'اتفتح الملف في صفحة جديدة، نزّله من هناك';
