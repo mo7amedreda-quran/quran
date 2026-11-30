@@ -1031,13 +1031,30 @@ function stripId3(u8){
   }
   return u8;
 }
+// تحميل مقطع آيات كملف واحد: cdn.islamic.network بيمنع fetch من المتصفح (CORS)،
+// فبنجيب روابط الآيات من api.quran.com ونحمّل من verses.quran.com (اتنين CORS *).
+const QDC_REC = {0:9,1:8,2:2,4:6,6:7,7:3,8:10,11:4,16:5};
+const qdcCache = {};
+async function ayahRangeUrls(s){
+  const rid = QDC_REC[state.r] || 7;
+  const key = rid + ':' + s;
+  if (!qdcCache[key]) {
+    const r = await fetch('https://api.quran.com/api/v4/recitations/' + rid + '/by_chapter/' + s + '?per_page=300');
+    const j = await r.json();
+    if (!j || !j.audio_files || !j.audio_files.length) throw new Error('bad');
+    qdcCache[key] = j.audio_files.map(f => 'https://verses.quran.com/' + f.url);
+  }
+  return qdcCache[key];
+}
 async function buildRangeAudio(s, from, to){
   const sd = QDATA.surahs[s - 1];
+  let urls = null;
+  try { urls = await ayahRangeUrls(s); } catch(e) {}
   const parts = [];
   for (let a = from; a <= to; a++) {
     $('abTitle').textContent = 'جارٍ تجهيز الصوت (' + arNum(a - from + 1) + '/' + arNum(to - from + 1) + ')…';
-    const g = sd.g + a - 1;
-    const r = await fetch(ayahAudioUrl(g));
+    const u = urls ? urls[a - 1] : ayahAudioUrl(sd.g + a - 1);
+    const r = await fetch(u);
     if (!r.ok) throw new Error('http ' + r.status);
     let u8 = new Uint8Array(await r.arrayBuffer());
     if (parts.length) u8 = stripId3(u8);
@@ -1061,7 +1078,7 @@ async function rangeAudioFlow(share){
   try {
     const blob = await buildRangeAudio(selAyah.s, from, to);
     const name = 'surah-' + selAyah.s + '-ayah-' + from + '-' + to + '.mp3';
-    const recName = AYAH_ED[state.r] ? RECITERS[state.r].name : RECITERS[6].name;
+    const recName = QDC_REC[state.r] ? RECITERS[state.r].name : RECITERS[6].name;
     const title = 'الآيات ' + arNum(from) + '–' + arNum(to) + ' من سورة ' + SURAHS[selAyah.s - 1].ar + ' — بصوت ' + recName;
     if (share) {
       const file = new File([blob], name, { type: 'audio/mpeg' });
