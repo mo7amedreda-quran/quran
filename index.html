@@ -33,8 +33,11 @@ body{font-family:'Cairo',system-ui,sans-serif; background:var(--bg); color:var(-
 .wrap{max-width:860px; margin:0 auto; padding:0 16px}
 .hadith{color:var(--muted); font-size:13px; line-height:2; padding:18px 2px 4px; text-align:center}
 .section-label{font-weight:700; font-size:16px; margin:20px 2px 10px}
-.reciters{display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:8px}
-.reciter{border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:8px; padding:10px 12px; cursor:pointer; text-align:right; font-family:inherit; transition:border-color .15s, background .15s}
+.reciters{display:flex; flex-direction:column; gap:8px}
+.reciter{display:flex; align-items:center; gap:12px; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:10px; padding:9px 12px; cursor:pointer; text-align:right; font-family:inherit; transition:border-color .15s, background .15s}
+.reciter .rphoto{width:48px; height:48px; border-radius:50%; object-fit:cover; object-position:top; flex:none; border:1px solid var(--line); background:var(--soft)}
+.reciter .ravatar{width:48px; height:48px; border-radius:50%; flex:none; display:flex; align-items:center; justify-content:center; background:var(--soft); border:1px solid var(--line); color:var(--accent-ink); font-weight:700; font-size:17px}
+.reciter .rtxt{flex:1; min-width:0}
 .reciter .rname{font-weight:700; font-size:14px}
 .reciter .rstyle{font-size:12px; color:var(--muted)}
 .reciter:hover{border-color:var(--accent)}
@@ -121,7 +124,9 @@ footer a{color:var(--accent-ink)}
 .ayahbar .ab-panel{max-width:860px; margin:8px auto 0; max-height:38vh; overflow:auto; border:1px solid var(--line); border-radius:8px; background:var(--card); padding:12px 14px; font-size:15px; line-height:1.9}
 .ayahbar .ab-panel h4{margin:0 0 6px; font-size:14px; color:var(--accent)}
 .ayahbar .ab-panel .src{font-size:12px; color:var(--muted); margin-top:10px; border-top:1px solid var(--line); padding-top:6px}
-.ayahbar .ab-panel .occ{margin-bottom:10px}
+.ayahbar .ab-panel .occ-ayah{font-weight:bold;margin-bottom:4px;color:var(--accent)}
+.muted{color:var(--muted);font-size:14px}
+.occ{margin-bottom:10px}
 .qres{border:1px solid var(--line); border-radius:8px; background:var(--card); padding:10px 12px; margin-top:8px; cursor:pointer}
 .qres:hover{border-color:var(--accent)}
 .qres .qmeta{font-size:12px; color:var(--muted); margin-bottom:2px}
@@ -129,6 +134,7 @@ footer a{color:var(--accent-ink)}
 .markrow{display:flex; align-items:center; gap:8px; border:1px solid var(--line); border-radius:8px; background:var(--card); padding:8px 12px; margin-top:8px}
 .markrow .mtext{flex:1; font-size:14px}
 .markrow button{background:none; border:none; color:var(--muted); cursor:pointer; font-size:15px}
+@page{size:A4; margin:14mm}
 @media print{
   body *{visibility:hidden}
   #pageBox, #pageBox *, #pageFoot, #pageFoot *{visibility:visible}
@@ -181,7 +187,7 @@ footer a{color:var(--accent-ink)}
   <div class="ibtext" id="ibText"></div>
   <button class="btn btn-play" id="ibInstall" type="button">تثبيت التطبيق</button>
   <a class="btn btn-dl" id="ibApk" href="quran.apk" download style="display:none">تحميل APK</a>
-  <button class="ibclose" id="ibClose" type="button" title="إخفاء">✕</button>
+  <button class="ibclose" id="ibClose" type="button" title="إخفاء" aria-label="إخفاء">✕</button>
 </div>
 
 <div class="tabs">
@@ -201,7 +207,7 @@ footer a{color:var(--accent-ink)}
   <h2 class="section-label">السور</h2>
   <div class="toolbar">
     <input class="search" id="search" type="search" placeholder="ابحث بالعربي أو بالإنجليزي…">
-    <button class="chip" id="favFilter" type="button">المفضلة ★</button>
+    <button class="chip" id="favFilter" type="button">★ المفضلة</button>
     <button class="chip" id="multiBtn" type="button">تحميل متعدد</button>
   </div>
   <div class="multibar" id="multiBar">
@@ -238,7 +244,8 @@ footer a{color:var(--accent-ink)}
   <div class="marks-bar">
     <button class="chip" id="myMarks" type="button">علاماتي</button>
     <button class="chip" id="pgTxt" type="button">تحميل الصفحة نص</button>
-    <button class="chip" id="pgPdf" type="button">حفظ كـ PDF</button>
+    <button class="chip" id="pgImg" type="button">الصفحة كصورة</button>
+    <button class="chip" id="pgPdf" type="button">حفظ الصفحة كـ PDF</button>
   </div>
   <div id="qResults"></div>
   <div id="marksList" style="display:none"></div>
@@ -253,6 +260,7 @@ footer a{color:var(--accent-ink)}
     <button class="chip" id="cityGo" type="button">عرض المواقيت</button>
   </div>
   <div id="prayTimes" style="margin-top:10px"></div>
+  <div class="muted" id="hijriDate" style="margin:8px 2px 0; font-size:14px"></div>
   <div class="pstatus" id="nextPrayer" style="margin:8px 2px 0; font-size:14px"></div>
 
   <h2 class="section-label">الورد اليومي</h2>
@@ -273,7 +281,7 @@ footer a{color:var(--accent-ink)}
   <div class="ab-inner">
     <div class="ab-top">
       <span class="ab-title" id="abTitle"></span>
-      <button class="pbtn" id="abClose" type="button">✕</button>
+      <button class="pbtn" id="abClose" type="button" title="إغلاق" aria-label="إغلاق">✕</button>
     </div>
     <div class="ab-btns">
       <button class="pbtn" id="abPlay" type="button">استماع مرة</button>
@@ -334,6 +342,19 @@ footer a{color:var(--accent-ink)}
 <script src="quran-data.js"></script>
 <script>
 const RECITERS = [{"name": "محمد صديق المنشاوي", "style": "مرتل", "server": "https://cdn.mp3quran.net/audio/muhammad-minshawi/r1/"}, {"name": "محمد صديق المنشاوي", "style": "مجوّد", "server": "https://cdn.mp3quran.net/audio/muhammad-minshawi/r2/"}, {"name": "عبد الباسط عبد الصمد", "style": "مرتل", "server": "https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r3/"}, {"name": "عبد الباسط عبد الصمد", "style": "مجوّد", "server": "https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r1/"}, {"name": "محمود خليل الحصري", "style": "مرتل", "server": "https://cdn.mp3quran.net/audio/mahmoud-husary/r1/"}, {"name": "محمود خليل الحصري", "style": "مجوّد", "server": "https://cdn.mp3quran.net/audio/mahmoud-husary/r2/"}, {"name": "مشاري راشد العفاسي", "style": "", "server": "https://cdn.mp3quran.net/audio/mishary-alafasy/r1/"}, {"name": "عبد الرحمن السديس", "style": "", "server": "https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/"}, {"name": "سعود الشريم", "style": "", "server": "https://cdn.mp3quran.net/audio/saud-shuraim/r1/"}, {"name": "ماهر المعيقلي", "style": "", "server": "https://cdn.mp3quran.net/audio/maher-muaiqly/r1/"}, {"name": "سعد الغامدي", "style": "", "server": "https://cdn.mp3quran.net/audio/saad-ghamdi/r1/"}, {"name": "أبو بكر الشاطري", "style": "", "server": "https://cdn.mp3quran.net/audio/abubakr-shatri/r1/"}, {"name": "أحمد بن علي العجمي", "style": "", "server": "https://cdn.mp3quran.net/audio/ahmad-ajmi/r1/"}, {"name": "ناصر القطامي", "style": "", "server": "https://cdn.mp3quran.net/audio/nasser-qatami/r1/"}, {"name": "ياسر الدوسري", "style": "", "server": "https://cdn.mp3quran.net/audio/yasser-dosari/r1/"}, {"name": "فارس عباد", "style": "", "server": "https://cdn.mp3quran.net/audio/fares-abbad/r1/"}, {"name": "هاني الرفاعي", "style": "", "server": "https://cdn.mp3quran.net/audio/hani-rifai/r1/"}, {"name": "إدريس أبكر", "style": "", "server": "https://cdn.mp3quran.net/audio/idrees-abkar/r1/"}];
+// صور الشيوخ من ويكيميديا كومنز (صور حرة الاستخدام) — اللي ملهوش صورة حرة بيظهر بحرف اسمه في دائرة ثابتة الشكل
+const RECITER_PHOTOS = {
+  'محمد صديق المنشاوي': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ee/Elminshwey.jpg/250px-Elminshwey.jpg',
+  'عبد الباسط عبد الصمد': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Abdul_Basit_Abd_us-Samad_in_South_Africa_in_1966_%283%29_%28cropped%29.jpg/250px-Abdul_Basit_Abd_us-Samad_in_South_Africa_in_1966_%283%29_%28cropped%29.jpg',
+  'محمود خليل الحصري': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/70/Hussary.jpg/250px-Hussary.jpg',
+  'مشاري راشد العفاسي': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/%D0%9C%D0%B8%D1%88%D0%B0%D1%80%D0%B8_%D0%A0%D0%B0%D1%88%D0%B8%D0%B4.jpg/250px-%D0%9C%D0%B8%D1%88%D0%B0%D1%80%D0%B8_%D0%A0%D0%B0%D1%88%D0%B8%D0%B4.jpg',
+  'عبد الرحمن السديس': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/Abdul-Rahman_Al-Sudais_%28Cropped%2C_2011%29.jpg/250px-Abdul-Rahman_Al-Sudais_%28Cropped%2C_2011%29.jpg',
+  'سعود الشريم': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Saud_Shuraim_doing_the_Khutbah.png/250px-Saud_Shuraim_doing_the_Khutbah.png',
+  'ماهر المعيقلي': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Maher_Al_Mueaqly.png/250px-Maher_Al_Mueaqly.png',
+  'سعد الغامدي': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/43/Saad_al_Ghamdi.jpg/250px-Saad_al_Ghamdi.jpg',
+  'ناصر القطامي': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ca/%D8%B5%D9%88%D8%B1%D8%A9_%D8%B4%D8%AE%D8%B5%D9%8A%D8%A9_%D8%A7%D9%84%D8%B4%D9%8A%D8%AE_%D9%86%D8%A7%D8%B5%D8%B1_%D8%A7%D9%84%D9%82%D8%B7%D8%A7%D9%85%D9%8A.jpg/250px-%D8%B5%D9%88%D8%B1%D8%A9_%D8%B4%D8%AE%D8%B5%D9%8A%D8%A9_%D8%A7%D9%84%D8%B4%D9%8A%D8%AE_%D9%86%D8%A7%D8%B5%D8%B1_%D8%A7%D9%84%D9%82%D8%B7%D8%A7%D9%85%D9%8A.jpg',
+  'ياسر الدوسري': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/Yasser_Al-Dosari_%28cropped%29.jpg/250px-Yasser_Al-Dosari_%28cropped%29.jpg'
+};
 const SURAHS = [{"ar": "الفاتحة", "en": "Al-Faatiha", "lat": "alfaatiha", "rev": "Meccan", "ayahs": 7}, {"ar": "البقرة", "en": "Al-Baqara", "lat": "albaqara", "rev": "Medinan", "ayahs": 286}, {"ar": "آل عمران", "en": "Aal-i-Imraan", "lat": "aaliimraan", "rev": "Medinan", "ayahs": 200}, {"ar": "النساء", "en": "An-Nisaa", "lat": "annisaa", "rev": "Medinan", "ayahs": 176}, {"ar": "المائدة", "en": "Al-Maaida", "lat": "almaaida", "rev": "Medinan", "ayahs": 120}, {"ar": "الأنعام", "en": "Al-An'aam", "lat": "alanaam", "rev": "Meccan", "ayahs": 165}, {"ar": "الأعراف", "en": "Al-A'raaf", "lat": "alaraaf", "rev": "Meccan", "ayahs": 206}, {"ar": "الأنفال", "en": "Al-Anfaal", "lat": "alanfaal", "rev": "Medinan", "ayahs": 75}, {"ar": "التوبة", "en": "At-Tawba", "lat": "attawba", "rev": "Medinan", "ayahs": 129}, {"ar": "يونس", "en": "Yunus", "lat": "yunus", "rev": "Meccan", "ayahs": 109}, {"ar": "هود", "en": "Hud", "lat": "hud", "rev": "Meccan", "ayahs": 123}, {"ar": "يوسف", "en": "Yusuf", "lat": "yusuf", "rev": "Meccan", "ayahs": 111}, {"ar": "الرعد", "en": "Ar-Ra'd", "lat": "arrad", "rev": "Medinan", "ayahs": 43}, {"ar": "إبراهيم", "en": "Ibrahim", "lat": "ibrahim", "rev": "Meccan", "ayahs": 52}, {"ar": "الحجر", "en": "Al-Hijr", "lat": "alhijr", "rev": "Meccan", "ayahs": 99}, {"ar": "النحل", "en": "An-Nahl", "lat": "annahl", "rev": "Meccan", "ayahs": 128}, {"ar": "الإسراء", "en": "Al-Israa", "lat": "alisraa", "rev": "Meccan", "ayahs": 111}, {"ar": "الكهف", "en": "Al-Kahf", "lat": "alkahf", "rev": "Meccan", "ayahs": 110}, {"ar": "مريم", "en": "Maryam", "lat": "maryam", "rev": "Meccan", "ayahs": 98}, {"ar": "طه", "en": "Taa-Haa", "lat": "taahaa", "rev": "Meccan", "ayahs": 135}, {"ar": "الأنبياء", "en": "Al-Anbiyaa", "lat": "alanbiyaa", "rev": "Meccan", "ayahs": 112}, {"ar": "الحج", "en": "Al-Hajj", "lat": "alhajj", "rev": "Medinan", "ayahs": 78}, {"ar": "المؤمنون", "en": "Al-Muminoon", "lat": "almuminoon", "rev": "Meccan", "ayahs": 118}, {"ar": "النور", "en": "An-Noor", "lat": "annoor", "rev": "Medinan", "ayahs": 64}, {"ar": "الفرقان", "en": "Al-Furqaan", "lat": "alfurqaan", "rev": "Meccan", "ayahs": 77}, {"ar": "الشعراء", "en": "Ash-Shu'araa", "lat": "ashshuaraa", "rev": "Meccan", "ayahs": 227}, {"ar": "النمل", "en": "An-Naml", "lat": "annaml", "rev": "Meccan", "ayahs": 93}, {"ar": "القصص", "en": "Al-Qasas", "lat": "alqasas", "rev": "Meccan", "ayahs": 88}, {"ar": "العنكبوت", "en": "Al-Ankaboot", "lat": "alankaboot", "rev": "Meccan", "ayahs": 69}, {"ar": "الروم", "en": "Ar-Room", "lat": "arroom", "rev": "Meccan", "ayahs": 60}, {"ar": "لقمان", "en": "Luqman", "lat": "luqman", "rev": "Meccan", "ayahs": 34}, {"ar": "السجدة", "en": "As-Sajda", "lat": "assajda", "rev": "Meccan", "ayahs": 30}, {"ar": "الأحزاب", "en": "Al-Ahzaab", "lat": "alahzaab", "rev": "Medinan", "ayahs": 73}, {"ar": "سبأ", "en": "Saba", "lat": "saba", "rev": "Meccan", "ayahs": 54}, {"ar": "فاطر", "en": "Faatir", "lat": "faatir", "rev": "Meccan", "ayahs": 45}, {"ar": "يس", "en": "Yaseen", "lat": "yaseen", "rev": "Meccan", "ayahs": 83}, {"ar": "الصافات", "en": "As-Saaffaat", "lat": "assaaffaat", "rev": "Meccan", "ayahs": 182}, {"ar": "ص", "en": "Saad", "lat": "saad", "rev": "Meccan", "ayahs": 88}, {"ar": "الزمر", "en": "Az-Zumar", "lat": "azzumar", "rev": "Meccan", "ayahs": 75}, {"ar": "غافر", "en": "Ghafir", "lat": "ghafir", "rev": "Meccan", "ayahs": 85}, {"ar": "فصلت", "en": "Fussilat", "lat": "fussilat", "rev": "Meccan", "ayahs": 54}, {"ar": "الشورى", "en": "Ash-Shura", "lat": "ashshura", "rev": "Meccan", "ayahs": 53}, {"ar": "الزخرف", "en": "Az-Zukhruf", "lat": "azzukhruf", "rev": "Meccan", "ayahs": 89}, {"ar": "الدّخان", "en": "Ad-Dukhaan", "lat": "addukhaan", "rev": "Meccan", "ayahs": 59}, {"ar": "الجاثية", "en": "Al-Jaathiya", "lat": "aljaathiya", "rev": "Meccan", "ayahs": 37}, {"ar": "الأحقاف", "en": "Al-Ahqaf", "lat": "alahqaf", "rev": "Meccan", "ayahs": 35}, {"ar": "محمد", "en": "Muhammad", "lat": "muhammad", "rev": "Medinan", "ayahs": 38}, {"ar": "الفتح", "en": "Al-Fath", "lat": "alfath", "rev": "Medinan", "ayahs": 29}, {"ar": "الحجرات", "en": "Al-Hujuraat", "lat": "alhujuraat", "rev": "Medinan", "ayahs": 18}, {"ar": "ق", "en": "Qaaf", "lat": "qaaf", "rev": "Meccan", "ayahs": 45}, {"ar": "الذاريات", "en": "Adh-Dhaariyat", "lat": "adhdhaariyat", "rev": "Meccan", "ayahs": 60}, {"ar": "الطور", "en": "At-Tur", "lat": "attur", "rev": "Meccan", "ayahs": 49}, {"ar": "النجم", "en": "An-Najm", "lat": "annajm", "rev": "Meccan", "ayahs": 62}, {"ar": "القمر", "en": "Al-Qamar", "lat": "alqamar", "rev": "Meccan", "ayahs": 55}, {"ar": "الرحمن", "en": "Ar-Rahmaan", "lat": "arrahmaan", "rev": "Medinan", "ayahs": 78}, {"ar": "الواقعة", "en": "Al-Waaqia", "lat": "alwaaqia", "rev": "Meccan", "ayahs": 96}, {"ar": "الحديد", "en": "Al-Hadid", "lat": "alhadid", "rev": "Medinan", "ayahs": 29}, {"ar": "المجادلة", "en": "Al-Mujaadila", "lat": "almujaadila", "rev": "Medinan", "ayahs": 22}, {"ar": "الحشر", "en": "Al-Hashr", "lat": "alhashr", "rev": "Medinan", "ayahs": 24}, {"ar": "الممتحنة", "en": "Al-Mumtahana", "lat": "almumtahana", "rev": "Medinan", "ayahs": 13}, {"ar": "الصف", "en": "As-Saff", "lat": "assaff", "rev": "Medinan", "ayahs": 14}, {"ar": "الجمعة", "en": "Al-Jumu'a", "lat": "aljumua", "rev": "Medinan", "ayahs": 11}, {"ar": "المنافقون", "en": "Al-Munaafiqoon", "lat": "almunaafiqoon", "rev": "Medinan", "ayahs": 11}, {"ar": "التغابن", "en": "At-Taghaabun", "lat": "attaghaabun", "rev": "Medinan", "ayahs": 18}, {"ar": "الطلاق", "en": "At-Talaaq", "lat": "attalaaq", "rev": "Medinan", "ayahs": 12}, {"ar": "التحريم", "en": "At-Tahrim", "lat": "attahrim", "rev": "Medinan", "ayahs": 12}, {"ar": "الملك", "en": "Al-Mulk", "lat": "almulk", "rev": "Meccan", "ayahs": 30}, {"ar": "القلم", "en": "Al-Qalam", "lat": "alqalam", "rev": "Meccan", "ayahs": 52}, {"ar": "الحاقة", "en": "Al-Haaqqa", "lat": "alhaaqqa", "rev": "Meccan", "ayahs": 52}, {"ar": "المعارج", "en": "Al-Ma'aarij", "lat": "almaaarij", "rev": "Meccan", "ayahs": 44}, {"ar": "نوح", "en": "Nooh", "lat": "nooh", "rev": "Meccan", "ayahs": 28}, {"ar": "الجن", "en": "Al-Jinn", "lat": "aljinn", "rev": "Meccan", "ayahs": 28}, {"ar": "المزمل", "en": "Al-Muzzammil", "lat": "almuzzammil", "rev": "Meccan", "ayahs": 20}, {"ar": "المدثر", "en": "Al-Muddaththir", "lat": "almuddaththir", "rev": "Meccan", "ayahs": 56}, {"ar": "القيامة", "en": "Al-Qiyaama", "lat": "alqiyaama", "rev": "Meccan", "ayahs": 40}, {"ar": "الإنسان", "en": "Al-Insaan", "lat": "alinsaan", "rev": "Medinan", "ayahs": 31}, {"ar": "المرسلات", "en": "Al-Mursalaat", "lat": "almursalaat", "rev": "Meccan", "ayahs": 50}, {"ar": "النبأ", "en": "An-Naba", "lat": "annaba", "rev": "Meccan", "ayahs": 40}, {"ar": "النازعات", "en": "An-Naazi'aat", "lat": "annaaziaat", "rev": "Meccan", "ayahs": 46}, {"ar": "عبس", "en": "Abasa", "lat": "abasa", "rev": "Meccan", "ayahs": 42}, {"ar": "التكوير", "en": "At-Takwir", "lat": "attakwir", "rev": "Meccan", "ayahs": 29}, {"ar": "الإنفطار", "en": "Al-Infitaar", "lat": "alinfitaar", "rev": "Meccan", "ayahs": 19}, {"ar": "المطففين", "en": "Al-Mutaffifin", "lat": "almutaffifin", "rev": "Meccan", "ayahs": 36}, {"ar": "الإنشقاق", "en": "Al-Inshiqaaq", "lat": "alinshiqaaq", "rev": "Meccan", "ayahs": 25}, {"ar": "البروج", "en": "Al-Burooj", "lat": "alburooj", "rev": "Meccan", "ayahs": 22}, {"ar": "الطارق", "en": "At-Taariq", "lat": "attaariq", "rev": "Meccan", "ayahs": 17}, {"ar": "الأعلى", "en": "Al-A'laa", "lat": "alalaa", "rev": "Meccan", "ayahs": 19}, {"ar": "الغاشية", "en": "Al-Ghaashiya", "lat": "alghaashiya", "rev": "Meccan", "ayahs": 26}, {"ar": "الفجر", "en": "Al-Fajr", "lat": "alfajr", "rev": "Meccan", "ayahs": 30}, {"ar": "البلد", "en": "Al-Balad", "lat": "albalad", "rev": "Meccan", "ayahs": 20}, {"ar": "الشمس", "en": "Ash-Shams", "lat": "ashshams", "rev": "Meccan", "ayahs": 15}, {"ar": "الليل", "en": "Al-Lail", "lat": "allail", "rev": "Meccan", "ayahs": 21}, {"ar": "الضحى", "en": "Ad-Dhuhaa", "lat": "addhuhaa", "rev": "Meccan", "ayahs": 11}, {"ar": "الشرح", "en": "Ash-Sharh", "lat": "ashsharh", "rev": "Meccan", "ayahs": 8}, {"ar": "التين", "en": "At-Tin", "lat": "attin", "rev": "Meccan", "ayahs": 8}, {"ar": "العلق", "en": "Al-Alaq", "lat": "alalaq", "rev": "Meccan", "ayahs": 19}, {"ar": "القدر", "en": "Al-Qadr", "lat": "alqadr", "rev": "Meccan", "ayahs": 5}, {"ar": "البينة", "en": "Al-Bayyina", "lat": "albayyina", "rev": "Medinan", "ayahs": 8}, {"ar": "الزلزلة", "en": "Az-Zalzala", "lat": "azzalzala", "rev": "Medinan", "ayahs": 8}, {"ar": "العاديات", "en": "Al-Aadiyaat", "lat": "alaadiyaat", "rev": "Meccan", "ayahs": 11}, {"ar": "القارعة", "en": "Al-Qaari'a", "lat": "alqaaria", "rev": "Meccan", "ayahs": 11}, {"ar": "التكاثر", "en": "At-Takaathur", "lat": "attakaathur", "rev": "Meccan", "ayahs": 8}, {"ar": "العصر", "en": "Al-Asr", "lat": "alasr", "rev": "Meccan", "ayahs": 3}, {"ar": "الهمزة", "en": "Al-Humaza", "lat": "alhumaza", "rev": "Meccan", "ayahs": 9}, {"ar": "الفيل", "en": "Al-Fil", "lat": "alfil", "rev": "Meccan", "ayahs": 5}, {"ar": "قريش", "en": "Quraish", "lat": "quraish", "rev": "Meccan", "ayahs": 4}, {"ar": "الماعون", "en": "Al-Maa'un", "lat": "almaaun", "rev": "Meccan", "ayahs": 7}, {"ar": "الكوثر", "en": "Al-Kawthar", "lat": "alkawthar", "rev": "Meccan", "ayahs": 3}, {"ar": "الكافرون", "en": "Al-Kaafiroon", "lat": "alkaafiroon", "rev": "Meccan", "ayahs": 6}, {"ar": "النصر", "en": "An-Nasr", "lat": "annasr", "rev": "Medinan", "ayahs": 3}, {"ar": "المسد", "en": "Al-Masad", "lat": "almasad", "rev": "Meccan", "ayahs": 5}, {"ar": "الإخلاص", "en": "Al-Ikhlaas", "lat": "alikhlaas", "rev": "Meccan", "ayahs": 4}, {"ar": "الفلق", "en": "Al-Falaq", "lat": "alfalaq", "rev": "Meccan", "ayahs": 5}, {"ar": "الناس", "en": "An-Naas", "lat": "annaas", "rev": "Meccan", "ayahs": 6}];
 
 const $ = (id) => document.getElementById(id);
@@ -429,9 +450,18 @@ function renderReciters(){
     matched++;
     if (!q && !expandReciters && rendered >= FIRST_READERS) return '';
     rendered++;
-    return `<button class="reciter ${i===state.r?'active':''}" data-i="${i}">
-      <div class="rname">${r.name}</div>
-      <div class="rstyle">${r.style || 'مرتل'}</div>
+    const photo = RECITER_PHOTOS[r.name];
+    const parts = r.name.trim().split(/\s+/);
+    const initials = (parts[0] ? parts[0][0] : '') + (parts.length > 1 ? parts[parts.length - 1][0] : '');
+    const img = photo
+      ? `<img class="rphoto" src="${photo}" alt="" loading="lazy" onerror="this.outerHTML='<div class=\'ravatar\'>${initials}</div>'">`
+      : `<div class="ravatar">${initials}</div>`;
+    return `<button class="reciter ${i===state.r?'active':''}" data-i="${i}" aria-label="${r.name} - ${r.style || 'مرتل'}">
+      ${img}
+      <div class="rtxt">
+        <div class="rname">${r.name}</div>
+        <div class="rstyle">${r.style || 'مرتل'}</div>
+      </div>
     </button>`;
   }).join('');
   $('reciters').innerHTML = rendered ? html : '<div class="empty">لا يوجد قارئ بهذا الاسم</div>';
@@ -576,6 +606,8 @@ audio.addEventListener('timeupdate', () => {
 });
 audio.addEventListener('pause', () => { state.t = audio.currentTime; save(); renderSurahs(); });
 audio.addEventListener('play', () => { pstatus.textContent = ''; renderSurahs(); updateMediaSession(); });
+audio.addEventListener('waiting', () => { if (!audio.paused) pstatus.textContent = 'جارٍ تحميل الصوت…'; });
+audio.addEventListener('canplay', () => { if (pstatus.textContent === 'جارٍ تحميل الصوت…') pstatus.textContent = ''; });
 
 audio.addEventListener('ended', () => {
   if (playingSurah === null) return;
@@ -1153,21 +1185,33 @@ $('abAsbab').onclick = async () => {
   if (!toggleSub('abPanel', 'asbab')) return;
   const s = selAyah.s, a = selAyah.a;
   $('abPanel').innerHTML = 'جارٍ تحميل أسباب النزول…';
+  const SRC = '<div class="src">المصدر: صحيح أسباب النزول — إبراهيم محمد العلي</div>';
+  const fmtAyahs = (arr) => arr.length === 1 ? 'الآية ' + arr[0] : 'الآيات ' + arr[0] + ' - ' + arr[arr.length - 1];
   try {
     const data = await loadAsbab();
     if (!selAyah || panelKind !== 'asbab') return;
-    const hits = data.filter(d => d.surah === s && Array.isArray(d.ayahs) && d.ayahs.includes(a));
-    if (!hits.length) {
-      $('abPanel').innerHTML = '<h4>أسباب النزول</h4>لم يرد في المصدر سبب نزول صحيح لهذه الآية.' +
-        '<div class="src">المصدر: صحيح أسباب النزول — إبراهيم محمد العلي</div>';
+    const surahHits = data.filter(d => d.surah === s);
+    const hits = surahHits.filter(d => Array.isArray(d.ayahs) && d.ayahs.includes(a));
+    const renderHits = (list) => {
+      let h = '';
+      list.forEach(hit => {
+        h += '<div class="occ"><div class="occ-ayah">' + fmtAyahs(hit.ayahs) + '</div>' +
+             hit.occasions.map(occ => escH(occ).replace(/\n/g, '<br>')).join('') + '</div>';
+      });
+      return h;
+    };
+    if (hits.length) {
+      $('abPanel').innerHTML = '<h4>أسباب النزول</h4>' + renderHits(hits) + SRC;
       return;
     }
-    let html = '<h4>أسباب النزول</h4>';
-    hits.forEach(hit => hit.occasions.forEach(occ => {
-      html += '<div class="occ">' + escH(occ).replace(/\n/g, '<br>') + '</div>';
-    }));
-    html += '<div class="src">المصدر: صحيح أسباب النزول — إبراهيم محمد العلي</div>';
-    $('abPanel').innerHTML = html;
+    if (surahHits.length) {
+      $('abPanel').innerHTML = '<h4>أسباب النزول</h4>' +
+        '<p class="muted">لم يرد في المصدر سبب نزول خاص بهذه الآية، لكن وردت أسباب نزول لآيات أخرى من نفس السورة:</p>' +
+        renderHits(surahHits) + SRC;
+      return;
+    }
+    $('abPanel').innerHTML = '<h4>أسباب النزول</h4>' +
+      '<p class="muted">لم يرد في المصدر سبب نزول صحيح لهذه الآية أو لآيات أخرى من هذه السورة. ليست كل الآيات لها سبب نزول مثبت.</p>' + SRC;
   } catch(e) {
     if (panelKind === 'asbab') $('abPanel').innerHTML = 'تعذر تحميل أسباب النزول — تأكد من النت وجرب تاني';
   }
@@ -1184,10 +1228,10 @@ function renderMarks(){
   if (box.style.display === 'none') return;
   let html = '';
   state.books.pages.forEach(p => {
-    html += '<div class="markrow"><span class="mtext">صفحة ' + arNum(p) + '</span><button data-del-p="' + p + '" title="حذف">✕</button></div>';
+    html += '<div class="markrow"><span class="mtext">صفحة ' + arNum(p) + '</span><button data-del-p="' + p + '" title="حذف" aria-label="حذف">✕</button></div>';
   });
   state.books.ayahs.forEach((x, i) => {
-    html += '<div class="markrow"><span class="mtext">سورة ' + SURAHS[x.s - 1].ar + ' — آية ' + arNum(x.a) + ' (صفحة ' + arNum(x.p) + ')</span><button data-del-a="' + i + '" title="حذف">✕</button></div>';
+    html += '<div class="markrow"><span class="mtext">سورة ' + SURAHS[x.s - 1].ar + ' — آية ' + arNum(x.a) + ' (صفحة ' + arNum(x.p) + ')</span><button data-del-a="' + i + '" title="حذف" aria-label="حذف">✕</button></div>';
   });
   box.innerHTML = html || '<div class="empty">مافيش علامات محفوظة بعد</div>';
 }
@@ -1241,6 +1285,16 @@ $('pgTxt').onclick = () => {
   a.download = 'page-' + String(curPage).padStart(3, '0') + '.txt';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+};
+$('pgImg').onclick = () => {
+  const lines = pagePlainText(curPage).split('\n').filter(l => l.trim()).slice(1);
+  shareImageCard({
+    title: 'صفحة ' + arNum(curPage) + ' من المصحف',
+    subtitle: '',
+    lines,
+    footer: location.origin + location.pathname,
+    fileName: 'page-' + String(curPage).padStart(3, '0') + '.png'
+  });
 };
 $('pgPdf').onclick = () => window.print();
 
@@ -1507,6 +1561,11 @@ async function loadTimings(){
     prayTimings = {};
     for (const [key] of PRAYERS) prayTimings[key] = j.data.timings[key].slice(0, 5);
     renderPrayTimes();
+    try {
+      const hj = j.data.date && j.data.date.hijri;
+      if (hj) $('hijriDate').textContent = 'النهارده ' + (hj.weekday && hj.weekday.ar ? hj.weekday.ar + ' ' : '') +
+        arNum(parseInt(hj.day, 10)) + ' ' + hj.month.ar + ' ' + arNum(parseInt(hj.year, 10)) + ' هـ';
+    } catch(e2) {}
     if (state.notify) schedulePrayerNotifications();
   } catch(e) {
     $('nextPrayer').textContent = 'مش قادر أوصل لخدمة المواقيت — تأكد من النت واسم المدينة';
@@ -1654,10 +1713,15 @@ $('abImage').onclick = () => {
 };
 $('pImgBtn').onclick = () => {
   if (playingSurah === null) { pstatus.textContent = 'شغّل سورة الأول'; return; }
+  const sd = QDATA.surahs[playingSurah - 1];
+  const maxA = Math.min(3, sd.a.length);
+  let opening = '';
+  for (let i = 0; i < maxA; i++) opening += sd.a[i] + ' ﴿' + arNum(i + 1) + '﴾ ';
+  if (sd.a.length > maxA) opening += '…';
   shareImageCard({
     title: 'سورة ' + SURAHS[playingSurah - 1].ar,
     subtitle: 'بصوت ' + RECITERS[state.r].name,
-    lines: ['استمع وحمّل القرآن الكريم كاملًا من الموقع'],
+    lines: [opening],
     footer: location.origin + location.pathname,
     fileName: 'surah-' + playingSurah + '.png'
   });
