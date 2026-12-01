@@ -1,9 +1,9 @@
 // Service worker: تخزين واجهة الموقع للعمل بدون نت + تحميل السور كتنزيل متصفح فوري.
-const CACHE = 'quran-ui-v28';
+const CACHE = 'quran-ui-v29';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './quran-data.js', './asbab.json', './azkar.js', './features.js'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)));
+  e.waitUntil(caches.open(CACHE).then((c) => Promise.all(ASSETS.map((a) => c.add(new Request(a, { cache: 'reload' }))))));
   self.skipWaiting();
 });
 
@@ -44,7 +44,7 @@ self.addEventListener('fetch', (e) => {
   if (!sameOrigin && !fonts) return; // الصوت وغيره: من الشبكة مباشرة
 
   // صفحات الموقع نفسها: الشبكة أولًا عشان التحديثات تظهر فورًا، والكاش احتياطي بدون نت
-  if (e.request.mode === 'navigate' || /\/(index\.html)?$/.test(u.pathname)) {
+  if (e.request.mode === 'navigate' || /\/(index\.html)?$/.test(u.pathname) || /\.(js|json)$/.test(u.pathname)) {
     e.respondWith(
       fetch(e.request).then((resp) => {
         const copy = resp.clone();
