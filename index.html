@@ -329,6 +329,17 @@ footer{padding-bottom:120px}
 .bottomnav{bottom:calc(12px + env(safe-area-inset-bottom, 0px)); grid-template-columns:repeat(5,1fr); max-width:520px; gap:2px; padding:6px}
 .navitem{font-size:10px; padding:7px 2px 6px}
 @media (min-width:900px){body{padding-bottom:110px} .wrap{max-width:860px}}
+body.light .navitem.on{background:var(--accent); color:#fff}
+.aya.playing{background:color-mix(in srgb, var(--accent) 30%, transparent); box-shadow:0 0 0 1px var(--accent)}
+.nav2{display:grid; grid-template-columns:1.3fr .9fr auto; gap:8px; margin-top:8px}
+.nav2 select,.nav2 input{min-width:0}
+.qrow{display:flex; align-items:center; gap:8px; padding:8px 4px; border-bottom:1px solid var(--line); font-size:13.5px}
+.qrow:last-child{border-bottom:none}
+.qrow .qn{flex:1; font-weight:700}
+.qrow.on .qn{color:var(--accent-ink)}
+.qtools{display:flex; flex-wrap:wrap; gap:8px; margin:8px 0}
+.tr-sel{width:100%; margin-bottom:8px}
+.tr-text{direction:ltr; text-align:left; line-height:1.8; font-size:15px}
 .toast{position:fixed; z-index:200; left:50%; bottom:calc(150px + env(safe-area-inset-bottom,0px)); transform:translate(-50%,20px); opacity:0; pointer-events:none; background:var(--card); color:var(--ink); border:1px solid var(--line); border-right:4px solid var(--accent); padding:10px 16px; border-radius:14px; box-shadow:var(--shadow); font-size:13px; font-weight:700; max-width:88vw; transition:opacity .2s, transform .2s}
 .toast.on{opacity:1; transform:translate(-50%,0)}
 .toast.err{border-right-color:#e0645c}
@@ -472,7 +483,21 @@ footer{padding-bottom:120px}
     <input class="search" id="search" type="search" placeholder="ابحث بالعربي أو بالإنجليزي…">
     <button class="chip" id="favFilter" type="button">★ المفضلة</button>
     <button class="chip" id="multiBtn" type="button">تحميل متعدد</button>
+    <button class="chip" id="queueBtn" type="button">قائمة التشغيل</button>
   </div>
+  <section class="card" id="queuePanel" style="display:none">
+    <div class="card-head"><h2>قائمة التشغيل</h2><button class="mini" id="queueClose" type="button">إغلاق</button></div>
+    <div class="nav2" style="grid-template-columns:1fr auto">
+      <select class="search" id="queueSel" aria-label="اختيار سورة للقائمة"></select>
+      <button class="chip" id="queueAdd" type="button">أضف</button>
+    </div>
+    <div class="qtools">
+      <button class="chip" id="queueFavs" type="button">أضف المفضلة</button>
+      <button class="chip" id="queuePlay" type="button">شغّل القائمة</button>
+      <button class="chip" id="queueClear" type="button">مسح القائمة</button>
+    </div>
+    <div id="queueList"></div>
+  </section>
   <div class="multibar" id="multiBar">
     <span class="mcount" id="multiCount">محدد: ٠</span>
     <button class="chip" id="selAll" type="button">تحديد الكل</button>
@@ -506,6 +531,14 @@ footer{padding-bottom:120px}
   <div class="reader-bar2">
     <select class="search" id="juzSel"></select>
     <button class="chip" id="pgBook" type="button">☆ حفظ الصفحة</button>
+  </div>
+  <div class="nav2">
+    <select class="search" id="surSel" aria-label="اختيار السورة"></select>
+    <input class="search" id="ayNum" type="number" min="1" placeholder="رقم الآية" aria-label="رقم الآية">
+    <button class="chip" id="ayGo" type="button">اذهب</button>
+  </div>
+  <div class="reader-bar2" style="margin-top:8px">
+    <select class="search" id="hizbSel" aria-label="اختيار الحزب"></select>
   </div>
   <div class="toolbar" style="margin-top:8px">
     <input class="search" id="qSearch" type="search" placeholder="ابحث في نص القرآن (مش لازم تشكيل)…">
@@ -601,6 +634,7 @@ footer{padding-bottom:120px}
       <button class="pbtn" id="abRepeat" type="button">تكرار للحفظ ▾</button>
       <button class="pbtn" id="abTafsir" type="button">التفسير</button>
       <button class="pbtn" id="abAsbab" type="button">أسباب النزول</button>
+      <button class="pbtn" id="abTrans" type="button">الترجمة</button>
       <button class="pbtn" id="abMenuShare" type="button">مشاركة ▾</button>
       <button class="pbtn" id="abBook" type="button">☆ حفظ</button>
     </div>
@@ -930,6 +964,7 @@ audio.addEventListener('ended', () => {
   if (playingSurah === null) return;
   if (SLEEP_STEPS[sleepStep] === -1) { sleepDone(); return; }
   if (state.repeat) { audio.currentTime = 0; audio.play().catch(()=>{}); }
+  else if (window.queueAdvance && window.queueAdvance()) { /* القائمة */ }
   else if (playingSurah < 114) play(playingSurah + 1);
   else stop();
 });
@@ -1148,7 +1183,7 @@ const normCache = QDATA.surahs.map(s => s.a.map(normT));
 function pageJuz(p){ let j = 1; QDATA.juz.forEach(x => { if (x.p <= p) j = x.j; }); return j; }
 function pageHizb(p){ let hz = 1; QDATA.hizb.forEach(x => { if (x.p <= p) hz = x.h; }); return hz; }
 
-function renderPage(p){
+function renderPage(p, keepAyah){
   curPage = Math.min(604, Math.max(1, p));
   if (state.lastPage !== curPage) { state.lastPage = curPage; save(); }
   const ranges = QDATA.pages[curPage - 1];
@@ -1169,10 +1204,12 @@ function renderPage(p){
   $('pageFoot').innerHTML = '<span>صفحة ' + arNum(curPage) + ' من ٦٠٤</span><span>الجزء ' + arNum(pageJuz(curPage)) + ' • الحزب ' + arNum(pageHizb(curPage)) + '</span>';
   const marked = state.books.pages.includes(curPage);
   $('pgBook').textContent = marked ? '★ الصفحة محفوظة' : '☆ حفظ الصفحة';
-  hideAyahBar();
+  if (!keepAyah) {
+    hideAyahBar();
+    $('pageBox').scrollIntoView({ block: 'start', behavior: 'instant' });
+    window.scrollBy(0, -70);
+  }
   history.replaceState(null, '', '#p=' + curPage);
-  $('pageBox').scrollIntoView({ block: 'start', behavior: 'instant' });
-  window.scrollBy(0, -70);
 }
 
 function switchTab(which){
@@ -1342,6 +1379,7 @@ function playAyah(s, a, mode, times){
     (ayahMode === 'range' ? ' (من ' + arNum(rangeFrom) + ' لـ ' + arNum(rangeTo) + ' — باقي ' + arNum(ayahRepeatLeft) + ' ' + (ayahRepeatLeft > 2 ? 'مرات' : 'مرة') + ')' : '');
   ayahAudio = new Audio(ayahAudioUrl(g));
   ayahPlaying = true;
+  if (window.followAyah) window.followAyah(g);
   renderAyahPlayBtn();
   renderRepeatBtn();
   ayahAudio.onended = () => {
@@ -2397,10 +2435,86 @@ if (fromHash) {
   addEventListener('offline', () => toast('انقطع الاتصال. المصحف والأذكار شغالين، والصوت محتاج نت.', true));
   addEventListener('online', () => toast('رجع الاتصال'));
   const sp = $('splash'); if (sp) { setTimeout(() => sp.classList.add('off'), 250); setTimeout(() => sp.remove(), 800); }
+  /* ===== v25: تنقل المصحف + ترجمة + قائمة تشغيل + تظليل الآية ===== */
+  const SN = (n) => 'سورة ' + SURAHS[n - 1].ar;
+  const pageOf = (s, a) => ayahPage[QDATA.surahs[s - 1].g + a - 1];
+  // قوائم السور والأحزاب
+  const surSel = $('surSel'), hizbSel = $('hizbSel'), queueSel = $('queueSel');
+  const optsS = SURAHS.map((s, i) => '<option value="' + (i + 1) + '">' + arN(i + 1) + '. سورة ' + s.ar + '</option>').join('');
+  surSel.innerHTML = optsS; queueSel.innerHTML = optsS;
+  hizbSel.innerHTML = '<option value="">انتقل للحزب…</option>' + QDATA.hizb.map(x => '<option value="' + x.p + '">الحزب ' + arN(x.h) + '</option>').join('');
+  hizbSel.onchange = () => { if (hizbSel.value) { renderPage(+hizbSel.value); hizbSel.value = ''; } };
+  surSel.onchange = () => { renderPage(pageOf(+surSel.value, 1)); };
+  $('ayGo').onclick = () => {
+    const s = +surSel.value, a = parseInt($('ayNum').value, 10);
+    const max = QDATA.surahs[s - 1].a.length;
+    if (!a) { renderPage(pageOf(s, 1)); return; }
+    if (a < 1 || a > max) { toast('سورة ' + SURAHS[s - 1].ar + ' فيها ' + arN(max) + ' آية بس', true); return; }
+    openAyah(s, a);
+  };
+  // تظليل الآية الجاري الاستماع لها
+  window.followAyah = function(g){
+    document.querySelectorAll('.aya.playing').forEach(x => x.classList.remove('playing'));
+    const rv = $('readView');
+    if (!rv || rv.style.display === 'none') return;
+    let el = document.querySelector('.aya[data-g="' + g + '"]');
+    if (!el && ayahPage[g]) { renderPage(ayahPage[g], true); el = document.querySelector('.aya[data-g="' + g + '"]'); }
+    if (el) { el.classList.add('playing'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  };
+  // الترجمة
+  const TR = { 'en.sahih': 'English — Saheeh International', 'fr.hamidullah': 'Français — Muhammad Hamidullah', 'es.cortes': 'Español — Julio Cortes', 'tr.diyanet': 'Türkçe — Diyanet İşleri', 'ur.jalandhry': 'اردو — فتح محمد جالندھری' };
+  const trCache = {};
+  async function showTrans(){
+    if (!selAyah) return;
+    const ed = TR[state.trEd] ? state.trEd : 'en.sahih';
+    const key = selAyah.s + ':' + selAyah.a, ck = ed + '|' + key;
+    const sel = '<select class="search tr-sel" id="trSel" aria-label="لغة الترجمة">' + Object.keys(TR).map(k => '<option value="' + k + '"' + (k === ed ? ' selected' : '') + '>' + TR[k] + '</option>').join('') + '</select>';
+    $('abPanel').innerHTML = sel + '<div id="trBody">جارٍ تحميل الترجمة…</div>';
+    $('trSel').onchange = () => { state.trEd = $('trSel').value; save(); showTrans(); };
+    try {
+      if (!trCache[ck]) {
+        const r = await fetch('https://api.alquran.cloud/v1/ayah/' + key + '/' + ed);
+        const j = await r.json();
+        if (!j || !j.data || !j.data.text) throw new Error('bad');
+        trCache[ck] = j.data.text;
+      }
+      if (!selAyah || panelKind !== 'trans' || selAyah.s + ':' + selAyah.a !== key) return;
+      const rtl = ed === 'ur.jalandhry';
+      $('trBody').innerHTML = '<div class="tr-text"' + (rtl ? ' style="direction:rtl;text-align:right"' : '') + '>' + esc(trCache[ck]) + '</div><div class="src">المصدر: AlQuran Cloud — ترجمة معاني القرآن (' + esc(TR[ed]) + '). ترجمة المعاني ليست القرآن نفسه.</div>';
+    } catch (e) {
+      if (panelKind === 'trans' && $('trBody')) $('trBody').textContent = 'تعذر تحميل الترجمة — تأكد من النت وجرب تاني';
+    }
+  }
+  $('abTrans').onclick = () => { if (!selAyah) return; if (!toggleSub('abPanel', 'trans')) return; showTrans(); };
+  // قائمة التشغيل
+  if (!Array.isArray(state.queue)) state.queue = [];
+  const qBtn = $('queueBtn');
+  function renderQueue(){
+    qBtn.textContent = 'قائمة التشغيل (' + arN(state.queue.length) + ')';
+    $('queueList').innerHTML = state.queue.length ? state.queue.map((n, i) =>
+      '<div class="qrow' + (playingSurah === n ? ' on' : '') + '"><span>' + arN(i + 1) + '</span><span class="qn">' + SN(n) + '</span>' +
+      '<button class="mini" data-qp="' + n + '" type="button" aria-label="تشغيل ' + SN(n) + '">تشغيل</button>' +
+      '<button class="mini" data-qr="' + i + '" type="button" aria-label="حذف ' + SN(n) + '">✕</button></div>').join('') : '<div class="empty" style="display:block">القائمة فاضية. أضف سور وهتتشغل ورا بعض.</div>';
+    $('queueList').querySelectorAll('[data-qp]').forEach(b => b.onclick = () => play(+b.dataset.qp));
+    $('queueList').querySelectorAll('[data-qr]').forEach(b => b.onclick = () => { state.queue.splice(+b.dataset.qr, 1); save(); renderQueue(); });
+  }
+  qBtn.onclick = () => { const q = $('queuePanel'); q.style.display = q.style.display === 'none' ? '' : 'none'; renderQueue(); };
+  $('queueClose').onclick = () => { $('queuePanel').style.display = 'none'; };
+  $('queueAdd').onclick = () => { const n = +queueSel.value; if (state.queue.includes(n)) { toast('السورة دي في القائمة بالفعل'); return; } state.queue.push(n); save(); renderQueue(); toast('اتضافت: ' + SN(n)); };
+  $('queueFavs').onclick = () => { let c = 0; favs.forEach(n => { if (!state.queue.includes(n)) { state.queue.push(n); c++; } }); save(); renderQueue(); toast(c ? 'اتضاف ' + arN(c) + ' سورة من المفضلة' : 'مفيش مفضلة جديدة للإضافة', !c && !favs.length); };
+  $('queueClear').onclick = () => { state.queue = []; save(); renderQueue(); toast('اتمسحت القائمة'); };
+  $('queuePlay').onclick = () => { if (!state.queue.length) { toast('القائمة فاضية', true); return; } play(state.queue[0]); renderQueue(); };
+  window.queueAdvance = function(){
+    const i = state.queue.indexOf(playingSurah);
+    if (i < 0) return false;
+    if (i < state.queue.length - 1) { play(state.queue[i + 1]); renderQueue(); return true; }
+    stop(); toast('خلصت قائمة التشغيل'); renderQueue(); return true;
+  };
+  renderQueue();
   /* أول رسم */
   renderTb();
   renderAdzHome();
 })();
 </script>
 </body>
-           </html>
+  </html>
