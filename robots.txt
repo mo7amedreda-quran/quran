@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://mo7amedreda-quran.github.io/quran/sitemap.xml
