@@ -190,7 +190,7 @@
             if (isFavCat) { say('الحذف من المفضلة بيتم من التصنيف الأصلي'); return; }
             const cur = readJSON(FK, []); const i = cur.indexOf(k);
             if (i >= 0) cur.splice(i, 1); else cur.push(k);
-            writeJSON(FK, cur); favs.length = 0; cur.forEach(x => favs.push(x)); setFav(); say(i >= 0 ? 'اتشال من المفضلة' : 'اتضاف للمفضلة');
+            writeJSON(FK, cur); rebuildFavs(); favs.length = 0; cur.forEach(x => favs.push(x)); setFav(); say(i >= 0 ? 'اتشال من المفضلة' : 'اتضاف للمفضلة');
           };
           const sh = document.createElement('button'); sh.type = 'button'; sh.className = 'mini'; sh.textContent = 'مشاركة'; sh.setAttribute('aria-label', 'مشاركة الذكر');
           sh.onclick = async () => {
