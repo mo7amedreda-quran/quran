@@ -1,5 +1,5 @@
 // Service worker: تخزين واجهة الموقع للعمل بدون نت + تحميل السور كتنزيل متصفح فوري.
-const CACHE = 'quran-ui-v27';
+const CACHE = 'quran-ui-v28';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './quran-data.js', './asbab.json', './azkar.js', './features.js'];
 
 self.addEventListener('install', (e) => {
