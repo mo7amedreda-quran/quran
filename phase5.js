@@ -5,6 +5,7 @@
   const $ = (id) => document.getElementById(id);
   const arN = (n) => String(n).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
   const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const ltr = (x) => '\u202A' + arN(x) + '\u202C';
   const pad = (n) => String(n).padStart(2, '0');
   const ymd = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
   const today = () => ymd(new Date());
@@ -127,7 +128,7 @@
         '<div class="kh-bar"><i style="width:' + pct + '%"></i></div>' +
         '<div class="kh-l">البداية: ' + arN(k.start) + ' • النهاية المتوقعة: ' + arN(end) + '<br>الورد اليومي: ' + arN(Math.ceil(PAGES / k.days)) + ' صفحة تقريبًا • المطلوب من النهارده عشان تخلص في ميعادك: ' + arN(need) + ' صفحة' +
         (late ? '<br><b>عدّى ميعاد الختمة. كمّل بمعدلك أو ابدأ ختمة جديدة.</b>' : (behind > 0 ? '<br>متأخر ' + arN(behind) + ' صفحة عن الخطة.' : '<br>ماشي على الخطة.')) +
-        '<br>التتابع: ' + arN(streak(k)) + ' يوم' + (k.rem ? ' • التذكير ' + arN(k.rem) : '') + '</div></section>' +
+        '<br>التتابع: ' + arN(streak(k)) + ' يوم' + (k.rem ? ' • التذكير ' + ltr(k.rem) : '') + '</div></section>' +
         '<section class="card"><div class="card-head"><h2>ورد النهارده</h2></div>' +
         '<div style="font-size:16px;font-weight:700">صفحة ' + arN(tg.from) + ' إلى ' + arN(tg.to) + '</div>' +
         '<div class="kh-l">قرأت النهارده: ' + arN(todayDone) + ' صفحة</div>' +
@@ -138,12 +139,12 @@
     }
     const lg = d.log.slice(-8).reverse();
     html += '<section class="card"><div class="card-head"><h2>سجل الإنجاز</h2></div><div class="kh-l">' +
-      (d.done.length ? 'ختمات مكتملة: ' + arN(d.done.length) + ' (' + d.done.map(x => arN(x.end)).join('، ') + ')<br>' : '') +
-      (lg.length ? lg.map(x => arN(x.d) + ': ' + arN(x.n) + ' صفحة').join('<br>') : 'لسه مفيش تسجيل.') + '</div></section>';
+      (d.done.length ? 'ختمات مكتملة: ' + arN(d.done.length) + ' (' + d.done.map(x => ltr(x.end)).join('، ') + ')<br>' : '') +
+      (lg.length ? lg.map(x => ltr(x.d) + ': ' + arN(x.n) + ' صفحة').join('<br>') : 'لسه مفيش تسجيل.') + '</div></section>';
     body.innerHTML = html;
     const go = $('khGo');
     if (go) {
-      const last = d.done[d.done.length - 1]; if (last) $('khPrev').textContent = 'آخر ختمة خلصت: ' + arN(last.end);
+      const last = d.done[d.done.length - 1]; if (last) $('khPrev').textContent = 'آخر ختمة خلصت: ' + ltr(last.end);
       go.onclick = () => {
         const days = parseInt($('khDays').value, 10), start = $('khStart').value || today();
         if (!(days >= 1 && days <= 365)) { say('المدة لازم تبقى بين ١ و٣٦٥ يوم', true); return; }
@@ -261,6 +262,6 @@
       '<button class="more-item" data-isl="zakat" type="button"><span>حاسبة الزكاة<small>بأسعارك إنت وبنصاب واضح</small></span><span aria-hidden="true">🧮</span></button>' +
       '<button class="more-item" data-isl="tasbeeh" type="button"><span>مسبحة متقدمة<small>أذكار وأهداف وإحصائية يومية</small></span><span aria-hidden="true">📿</span></button></div>';
     more.insertBefore(sec, more.children[2] || null);
-    sec.addEventListener('click', (e) => { const b = e.target.closest('[data-isl]'); if (!b) return; tab = b.dataset.isl; switchTab('islam'); });
+    sec.addEventListener('click', (e) => { const b = e.target.closest('[data-isl]'); if (!b) return; tab = b.dataset.isl; calRef = null; switchTab('islam'); });
   }
 })();
