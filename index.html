@@ -1214,21 +1214,24 @@ function renderPage(p, keepAyah){
 
 function switchTab(which){
   const isQuran = which === 'listen' || which === 'read';
-  const nav = which === 'adhkar' ? 'adhkar' : (which === 'more' ? 'more' : (isQuran ? 'quran' : 'home'));
+  const extra = (window.EXTRA_VIEWS || []).indexOf(which) >= 0;
+  const nav = extra ? 'more' : (which === 'adhkar' ? 'adhkar' : (which === 'more' ? 'more' : (isQuran ? 'quran' : 'home')));
+  (window.EXTRA_VIEWS || []).forEach(v => { const e = $(v + 'View'); if (e) e.style.display = (v === which) ? '' : 'none'; });
   $('homeView').style.display = nav === 'home' ? '' : 'none';
   $('quranView').style.display = nav === 'quran' ? '' : 'none';
   $('adhkarView').style.display = nav === 'adhkar' ? '' : 'none';
-  $('moreView').style.display = nav === 'more' ? '' : 'none';
+  $('moreView').style.display = (nav === 'more' && !extra) ? '' : 'none';
   $('tabListen').classList.toggle('on', which === 'listen');
   $('tabRead').classList.toggle('on', which === 'read');
   $('listenView').style.display = which === 'listen' ? '' : 'none';
   $('readView').style.display = which === 'read' ? '' : 'none';
   const navKey = isQuran ? which : nav;
   document.querySelectorAll('.navitem').forEach(b => b.classList.toggle('on', b.dataset.tab === navKey));
-  $('brandTitle').textContent = nav === 'adhkar' ? 'الأذكار' : (nav === 'more' ? 'المزيد' : (which === 'read' ? 'المصحف' : (which === 'listen' ? 'الاستماع' : 'الرئيسية')));
+  $('brandTitle').textContent = nav === 'adhkar' ? 'الأذكار' : (extra ? ((window.EXTRA_TITLES || {})[which] || 'المزيد') : nav === 'more' ? 'المزيد' : (which === 'read' ? 'المصحف' : (which === 'listen' ? 'الاستماع' : 'الرئيسية')));
   if (nav === 'home') initPrayTab();
   if (nav === 'adhkar' && window.initAdhkar) window.initAdhkar();
-  if (nav === 'more' && window.initMore) window.initMore();
+  if (nav === 'more' && !extra && window.initMore) window.initMore();
+  if (extra && window['init' + which.charAt(0).toUpperCase() + which.slice(1)]) window['init' + which.charAt(0).toUpperCase() + which.slice(1)]();
   player.classList.toggle('compact', nav !== 'quran');
   if (which !== 'read') hideAyahBar();
   window.scrollTo(0, 0);
@@ -2516,5 +2519,6 @@ if (fromHash) {
   renderAdzHome();
 })();
 </script>
+<script src="features.js"></script>
 </body>
-  </html>
+    </html>
