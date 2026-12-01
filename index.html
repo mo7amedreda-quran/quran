@@ -2066,6 +2066,7 @@ if (fromHash) {
   function goTab(t){
     if (t === 'adhkar') { switchTab('adhkar'); return; }
     if (t === 'home') { switchTab('home'); return; }
+    if (t === 'quran') { switchTab(quranSub || 'listen'); if (quranSub === 'read') renderPage(curPage); return; }
     quranSub = t; switchTab(t);
     if (t === 'read') renderPage(curPage);
   }
@@ -2108,7 +2109,7 @@ if (fromHash) {
       return '<button class="adz-card" type="button" data-cat="' + c.id + '" style="--c:' + c.color + ';--tint:' + rgba(c.color, .16) + '">' +
         '<span class="ai">' + icon(c.icon) + '</span>' +
         '<span class="at">' + esc(c.title) + '</span>' +
-        '<span class="as">' + arN(c.items.length) + ' ذكر · ' + arN(done) + ' خلصت</span>' +
+        '<span class="as">' + arN(c.items.length) + ' ذكر' + (done ? ' · ✓ ' + arN(done) : '') + '</span>' +
         '</button>';
     }).join('');
     grid.querySelectorAll('.adz-card').forEach(b => { b.onclick = () => openCat(b.dataset.cat); });
@@ -2308,4 +2309,4 @@ if (fromHash) {
 })();
 </script>
 </body>
-  </html>
+      </html>
